@@ -357,3 +357,27 @@ html:not(.night) #details .status strong:not(.green){color:#50483f}
  #details{--sheet:#f8fcfa}
  .night #details{--sheet:#142938}
 }
+
+/* Landmarks between rows of shops */
+.detour{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:7%;padding:38px 5% 40px;min-height:355px;min-width:0}
+.detour img{width:45%;height:292px;object-fit:contain;filter:drop-shadow(0 11px 7px #1926271d)}
+.detour .story{width:42%;max-width:375px}
+.detour .town{color:var(--accent);font-weight:600;font-size:1rem;letter-spacing:-.01em;display:inline-flex;gap:6px;align-items:center}
+.detour .town svg{width:17px;height:17px}
+.detour h2{font:900 clamp(2.1rem,3.3vw,3.2rem)/1.01 Fraunces,Georgia,serif;letter-spacing:-.045em;margin:10px 0 12px;text-wrap:balance;overflow-wrap:anywhere}
+.detour p{font-size:1.05rem;letter-spacing:-.015em;color:var(--soft);line-height:1.44;max-width:37ch;text-wrap:pretty}
+.detour .browse{display:flex;gap:13px;align-items:center;font-size:.875rem;font-variant-numeric:tabular-nums;color:var(--soft);margin-top:17px}
+.detour button{display:inline-flex;padding:8px;min-height:44px;min-width:44px;align-items:center;justify-content:center;color:var(--accent)}
+.detour button:first-child{margin-left:-8px;rotate:180deg}
+.detour button svg{width:23px;height:23px}
+@media(max-width:760px){
+.detour{flex-direction:column;padding:22px 0 12px;text-align:center;gap:16px}
+.detour img{width:88%;height:204px}
+.detour .story{width:100%}
+.detour .town{font-size:.875rem;gap:4px}
+.detour .town svg{width:15px;height:15px}
+.detour h2{font-size:clamp(1.65rem,7.7vw,2.3rem);margin:6px auto 9px}
+.detour p{font-size:.9625rem;margin:auto;max-width:34ch;text-wrap:balance}
+.detour .browse{justify-content:center;margin-top:8px;gap:10px}
+.detour button:first-child{margin:0}
+}

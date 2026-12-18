@@ -23,9 +23,17 @@ const address=s=>s.street+', '+s.city+', MI'
 const tel=s=>'tel:+1'+s.phone
 const apple=/iPad|iPhone|Macintosh/.test(navigator.userAgent)
 const map=s=>(apple?'https://maps.apple.com/?q=':'https://www.google.com/maps/search/?api=1&query=')+encodeURIComponent(address(s))
-const landmarks=[['rocks','Pictured Rocks'],['snow','Keweenaw Snow Gauge'],['bridge','Mackinac Bridge'],
- ['quincy','Quincy Mine'],['eagle','Eagle River Lighthouse'],['jampot','The Jampot'],
- ['falls','Tahquamenon Falls'],['presque','Presque Isle Park'],['bohemia','Mount Bohemia']]
+const landmarks=[
+ ['rocks','Pictured Rocks','Munising','Iron and copper leave streaks of orange and green on the sandstone.'],
+ ['snow','Keweenaw Snow Gauge','North of Mohawk','That giant thermometer on US-41 measures snow in feet, not degrees.'],
+ ['bridge','Mackinac Bridge','St. Ignace','The Mighty Mac connects St. Ignace to Mackinaw City across the Straits.'],
+ ['quincy','Quincy Mine','Hancock','A giant steam hoist once hauled copper ore up from deep beneath Hancock.'],
+ ['eagle','Eagle River Lighthouse','Eagle River','Look for the lantern room tucked right into the roof of the keeper’s house.'],
+ ['jampot','The Jampot','Near Eagle River','The monks make wild berry preserves just down the road from Jacobs Falls.'],
+ ['falls','Tahquamenon Falls','Paradise','That root beer color comes from tannins in the swamps upstream.'],
+ ['presque','Presque Isle Park','Marquette','The Black Rocks at the edge of Lake Superior are 1.7 billion years old.'],
+ ['bohemia','Mount Bohemia','Lac La Belle','Lake Superior supplies the powder. The skiers make the first tracks.']
+]
 let current=0,shops=[],point=null,all=false,locationRequest=null,selected=null
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 function showScene(i){
@@ -168,6 +176,42 @@ function card(row) {
  return '<article><h2><button class="shop" data-id="'+s.id+'" aria-haspopup="dialog">'+esc(s.name)+icon('next')+'</button></h2>'+
  '<p class="address">'+esc(address(s))+'</p>'+stateLine(row)+actions(s)+'</article>'
 }
+// Reuse each scene between renders so a change of hours preserves its place.
+const detours=[]
+function detour(slot){
+ if(detours[slot])return detours[slot]
+ const panel=document.createElement('section')
+ panel.className='detour'
+ panel.setAttribute('aria-label','U.P. landmarks')
+ const arrow='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>'
+ panel.innerHTML='<img alt="" loading="lazy"><div class="story">'+
+  '<div aria-live="polite" aria-atomic="true"><div class="town">'+icon('pin')+'<span></span></div><h2></h2><p></p></div>'+
+  '<div class="browse"><button type="button" aria-label="Previous landmark">'+arrow+'</button>'+
+  '<span></span><button type="button" aria-label="Next landmark">'+arrow+'</button></div></div>'
+ const image=panel.querySelector('img')
+ const [prev,next]=panel.querySelectorAll('button')
+ let index=(landmarks.findIndex(([file])=>file==='falls')+slot)%landmarks.length
+ function show(delta){
+  index=(index+delta+landmarks.length)%landmarks.length
+  const [file,name,town,line]=landmarks[index]
+  image.src=file+'.webp'
+  panel.querySelector('.town span').textContent=town
+  panel.querySelector('h2').textContent=name
+  panel.querySelector('p').textContent=line
+  panel.querySelector('.browse span').textContent=(index+1)+' / '+landmarks.length
+ }
+ prev.onclick=()=>show(-1)
+ next.onclick=()=>show(1)
+ show(0)
+ detours[slot]=panel
+ return panel
+}
+function insertDetours(list){
+ const cards=list.querySelectorAll('article')
+ // Leave four shops at the top and avoid a scene immediately before the footer.
+ for(let i=4,slot=0;i<cards.length;i+=8,slot++)cards[i-1].after(detour(slot))
+}
+
 function render(){
  const now=new Date()
  const query=$('search').value.trim()
@@ -181,7 +225,7 @@ function render(){
  const et=localTime(now,'ET')
  $('date').textContent=now.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'America/Detroit'})+' · '+clock(et.minute)+' ET'
  $('notice').textContent=fallback&&!all?'No shops '+(query?'matching your search ':'')+'are listed as open now. Showing '+(query?'all matches.':'all shops.'):''
- const signature=JSON.stringify([rows.map(r=>[r.shop.id,r.label,r.hours,r.distance]),point])
+ const signature=JSON.stringify([rows.map(r=>[r.shop.id,r.label,r.hours,r.distance]),point,!!query])
  if($('list').dataset.signature!==signature){
   const content=rows.length?rows.map(card).join(''):'<div class="empty"><h2>No shops found</h2><button id="clear">Clear search</button></div>'
 
@@ -190,6 +234,8 @@ function render(){
   const key=article?.querySelector('button').dataset.id
   const index=article?[...article.querySelectorAll('button,a')].indexOf(focused):0
   $('list').innerHTML=content
+  if(!query)insertDetours($('list'))
+  if(focused.closest('.detour')&&focused.isConnected)focused.focus({preventScroll:true})
   $('list').dataset.signature=signature
   if(key) (document.querySelector('[data-id="'+key+'"]')?.closest('article')?.querySelectorAll('button,a')[index]||$('search')).focus({preventScroll:true})
  }
