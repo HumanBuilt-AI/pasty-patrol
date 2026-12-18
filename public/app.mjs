@@ -1,0 +1,461 @@
+import {setSkyLocation} from './sky.mjs'
+import {days,results,status,localTime,displayHours,clock,miles} from './finder.mjs'
+const $=id=>document.getElementById(id)
+const glyphs={
+ call:'<path d="M6.7 3h-2A1.7 1.7 0 0 0 3 4.9C4 13 11 20 19.1 21a1.7 1.7 0 0 0 1.9-1.7v-2.1c0-.7-.45-1.3-1.1-1.55l-3.5-1.4a1.4 1.4 0 0 0-1.6.36L13.4 16A13.7 13.7 0 0 1 8 10.6l1.4-1.4c.43-.45.57-1.1.32-1.66L8.25 4A1.7 1.7 0 0 0 6.7 3Z"/>',
+ map:'<path d="m2.5 5.5 6-2 7 2 6-2v15l-6 2-7-2-6 2zm6-2v15m7-13v15"/>',
+ order:'<path d="M4 7h16l1 12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8.5 9V6a3.5 3.5 0 0 1 7 0v3"/>',
+ website:'<circle cx="12" cy="12" r="9.4"/><ellipse cx="12" cy="12" rx="4.2" ry="9.4"/><path d="M3 12h18"/>',
+ search:'<circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/>',
+ location:'<path d="m3 11 18-8-8 18-2-8z" fill="currentColor"/>',
+ calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-14 4h1m3 0h1m3 0h1m-9 3h1m3 0h1"/>',
+ close:'<path d="m6 6 12 12M6 18 18 6"/>',
+ next:'<path d="m9 5 7 7-7 7"/>',
+ pin:'<path d="M19 10q0 4.5-7 11.5Q5 14.5 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+ star:'<path d="m12 2 3 6.2 6.8 1-4.9 4.8 1.1 6.8-6-3.2-6 3.2L7.1 14 2.2 9.2l6.8-1Z"/>',
+ menu:'<path d="M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h3"/>'
+}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24">'+glyphs[k]+'</svg>'
+document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon))
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+const link=(url,body,attr='')=>'<a href="'+esc(url)+'" '+attr+(url.startsWith('tel:')?'':' target="_blank" rel="noopener noreferrer"')+'>'+body+'</a>'
+const address=s=>s.street+', '+s.city+', MI'
+const tel=s=>'tel:+1'+s.phone
+const apple=/iPad|iPhone|Macintosh/.test(navigator.userAgent)
+const map=s=>(apple?'https://maps.apple.com/?q=':'https://www.google.com/maps/search/?api=1&query=')+encodeURIComponent(address(s))
+const landmarks=[['rocks','Pictured Rocks'],['snow','Keweenaw Snow Gauge'],['bridge','Mackinac Bridge'],
+ ['quincy','Quincy Mine'],['eagle','Eagle River Lighthouse'],['jampot','The Jampot'],
+ ['falls','Tahquamenon Falls'],['presque','Presque Isle Park'],['bohemia','Mount Bohemia']]
+let current=0,shops=[],point=null,all=false,locationRequest=null,selected=null
+const motion=matchMedia('(prefers-reduced-motion: reduce)')
+function showScene(i){
+ current=i
+ const [file,name]=landmarks[i]
+ $('art').dataset.scene=file
+ $('art').src=(file==='rocks'&&document.documentElement.classList.contains('night')?'dusk':file)+'.webp'
+ $('art').alt=name
+ $('landmark').title=name+' · Show next landmark'
+ $('landmark').setAttribute('aria-label', $('landmark').title)
+ Array.from($('scenes').children).forEach((button,k)=>button.setAttribute('aria-pressed',String(k===i)))
+ if(!motion.matches)$('art').animate([{opacity:.3,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:300})
+}
+landmarks.forEach(([,name],i)=>{
+ const b=document.createElement('button')
+ b.title=name
+ b.setAttribute('aria-label',name)
+ b.onclick=()=>chooseScene(i)
+ $('scenes').append(b)
+})
+let rotationTimer,paused=motion.matches,sceneVisible=false
+function scheduleScene(){
+ clearTimeout(rotationTimer)
+ const blocked=paused||!sceneVisible||document.hidden||$('intro').open||$('details').open
+ if(!blocked)rotationTimer=setTimeout(()=>chooseScene((current+1)%landmarks.length),7000)
+}
+function chooseScene(i){
+ showScene(i)
+ scheduleScene()
+}
+function setPaused(value){
+ paused=value
+ const button=$('rotate')
+ button.classList.toggle('paused',paused)
+ button.title=paused?'Play landmarks':'Pause landmarks'
+ button.setAttribute('aria-label',button.title)
+ scheduleScene()
+}
+$('rotate').onclick=()=>setPaused(!paused)
+$('landmark').onclick=()=>chooseScene((current+1)%landmarks.length)
+motion.addEventListener('change',()=>setPaused(motion.matches))
+document.addEventListener('visibilitychange',scheduleScene)
+for(const dialog of document.querySelectorAll('dialog')){
+ new MutationObserver(scheduleScene).observe(dialog,{attributes:true,attributeFilter:['open']})
+}
+new IntersectionObserver(([entry])=>{
+ sceneVisible=entry.isIntersecting
+ scheduleScene()
+}).observe($('scene'))
+showScene(0)
+setPaused(paused)
+
+// Running Man. The upper body leads each step. Each boot travels independently
+// of its leg so the planted sole can slide along the ground between knee lifts.
+function setupDance(mascot){
+ const part=name=>mascot.querySelector('.'+name)
+ const torso=part('trot'),head=part('nod'),arm=part('swing')
+ const legs=['left','right'].map(name=>{
+  const [shin,boot]=part(name).children
+  return {shin,boot,rest:shin.getAttribute('d'),angle:boot.getAttribute('transform')}
+ })
+ // Shoulders (drop, lean), chin, arm, then knee x/y and ankle x/y/angle per leg.
+ const rest=[0,0,0,0, 92,166,57,172,34, 124,172,149,178,-25]
+ const windup=[6,-3,3,-16, 89,174,66,171,12, 136,164,144,181,-10]
+ const kick=[4,6,-3,-56, 80,166,61,173,0, 153,158,154,183,-6]
+ const raiseLeft=[-5,-5,3,-14, 136,128,123,134,12, 120,164,108,184,0]
+ const slide=[5,3,2,16, 134,151,148,173,0, 103,173,68,184,0]
+ const raiseRight=[-5,-6,4,-36, 96,161,99,173,0, 154,124,145,143,4]
+ const steps=[rest,windup,kick,raiseLeft,slide,raiseRight,kick,raiseLeft,slide,raiseRight,kick,raiseLeft,slide,raiseRight,kick,windup,rest]
+ const beat=182
+ let timer,frame,visible=false,first=true
+ function pose(ms){
+  const i=Math.floor(ms/beat),f=ms/beat-i
+  const ease=f*f*(3-2*f)
+  const p=steps[i].map((v,j)=>v+(steps[i+1][j]-v)*ease)
+  const [drop,lean,nod,swing]=p
+  torso.setAttribute('transform','translate(0 '+drop+') rotate('+lean+' 107 145)')
+  head.setAttribute('transform','rotate('+nod+' 109 103)')
+  arm.setAttribute('transform','rotate('+swing+' 76 116)')
+  legs.forEach(({shin,boot},n)=>{
+   const [kx,ky,x,y,r]=p.slice(4+n*5)
+   const hip=n?117:95
+   const joint=n?151:61,ankle=n?177:170
+   shin.setAttribute('d','M'+hip+' '+((n?142:138)+drop)+' Q'+kx+' '+ky+' '+x+' '+y)
+   boot.setAttribute('transform','translate('+(x-joint)+' '+(y-ankle)+') rotate('+r+' '+joint+' '+ankle+')')
+  })
+ }
+ function reset(){
+  cancelAnimationFrame(frame)
+  clearTimeout(timer)
+  for(const el of [torso,head,arm])el.removeAttribute('transform')
+  legs.forEach(({shin,boot,rest,angle})=>{
+   shin.setAttribute('d',rest)
+   boot.setAttribute('transform',angle)
+  })
+ }
+ function schedule(){
+  reset()
+  if(!visible||motion.matches||document.hidden||$('intro').open||$('details').open)return
+  timer=setTimeout(()=>{
+   first=false
+   const start=performance.now()
+   function step(now){
+    const ms=Math.max(0,now-start)
+    if(ms>=beat*(steps.length-1))return schedule()
+    pose(ms)
+    frame=requestAnimationFrame(step)
+   }
+   frame=requestAnimationFrame(step)
+  },first?2400:16000)
+ }
+ new IntersectionObserver(([entry])=>{
+  visible=entry.intersectionRatio>=.8
+  schedule()
+ },{threshold:.8}).observe(mascot)
+ motion.addEventListener('change',schedule)
+ document.addEventListener('visibilitychange',schedule)
+ for(const dialog of document.querySelectorAll('dialog')){
+  new MutationObserver(schedule).observe(dialog,{attributes:true,attributeFilter:['open']})
+ }
+}
+setupDance(document.querySelector('.mascot'))
+
+function actions(s) {
+ const links=[['call','Call',tel(s)],['map','Map',map(s)],['order',s.shipping?'Ship':'Order',s.order],['website','Website',s.web]]
+ return '<div class="actions">'+links.filter(([, ,url])=>url).map(([key,text,url])=>
+ link(url,icon(key)+text,'aria-label="'+esc((s.shipping&&key==='order'?'Order for shipping':text)+' · '+s.name+' in '+s.city)+'"')).join('')+'</div>'
+}
+function detailStatus(shop,now=new Date()){
+ return stateLine({shop,...status(shop,now),distance:point?miles(point,shop):null})
+}
+function stateLine(row) {
+ const {shop:s,hours,label,str,open}=row
+ return '<div class="status"><strong class="'+(open?'green':'')+'">'+label+'</strong>'+
+   (label==='Seasonal'||str==null||hours==='Closed'?'':'<span>'+hours+' '+s.tz+'</span>')+
+   (row.distance!=null?'<span class="miles" title="Approximate straight-line distance">'+icon('location')+(row.distance<.1?'&lt;0.1':row.distance.toFixed(row.distance<10?1:0))+' mi</span>':'')+'</div>'
+}
+function card(row) {
+ const s=row.shop
+ return '<article><h2><button class="shop" data-id="'+s.id+'" aria-haspopup="dialog">'+esc(s.name)+icon('next')+'</button></h2>'+
+ '<p class="address">'+esc(address(s))+'</p>'+stateLine(row)+actions(s)+'</article>'
+}
+function render(){
+ const now=new Date()
+ const query=$('search').value.trim()
+ $('search').placeholder=$('search').clientWidth<200?'Town or shop':'Search by town or shop'
+ const {rows,count,total}=results(shops,{point,query,all,now})
+ const fallback=!count&&total>0
+ $('open').setAttribute('aria-pressed',!all&&!fallback)
+ $('all').setAttribute('aria-pressed',all||!!fallback)
+ $('count').textContent=count
+ $('total').textContent=total
+ const et=localTime(now,'ET')
+ $('date').textContent=now.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'America/Detroit'})+' · '+clock(et.minute)+' ET'
+ $('notice').textContent=fallback&&!all?'No shops '+(query?'matching your search ':'')+'are listed as open now. Showing '+(query?'all matches.':'all shops.'):''
+ const signature=JSON.stringify([rows.map(r=>[r.shop.id,r.label,r.hours,r.distance]),point])
+ if($('list').dataset.signature!==signature){
+  const content=rows.length?rows.map(card).join(''):'<div class="empty"><h2>No shops found</h2><button id="clear">Clear search</button></div>'
+
+  const focused=document.activeElement
+  const article=focused.closest('article')
+  const key=article?.querySelector('button').dataset.id
+  const index=article?[...article.querySelectorAll('button,a')].indexOf(focused):0
+  $('list').innerHTML=content
+  $('list').dataset.signature=signature
+  if(key) (document.querySelector('[data-id="'+key+'"]')?.closest('article')?.querySelectorAll('button,a')[index]||$('search')).focus({preventScroll:true})
+ }
+ if(selected){
+  const state=status(selected,now)
+  $('detailStatus').innerHTML=detailStatus(selected,now)
+  document.querySelectorAll('dl div').forEach((el,i)=>el.classList.toggle('today',i===state.local.day))
+ }
+}
+function locationState(active,pending=false,message=''){
+ const button=$('locate')
+ button.setAttribute('aria-pressed',active)
+ button.setAttribute('aria-busy',pending)
+ button.title=active?'Near me · Sort by name instead':'Sort by distance'
+ $('near').textContent=pending?'Locating…':'Near me'
+ $('message').textContent=message
+}
+function locate(){
+ locationState(true,true)
+ // A late GPS callback must not restore sorting after the user turned it off.
+ const request={}
+ locationRequest=request
+ return new Promise(resolve=>{
+  function finish(coords,error){
+   if(locationRequest===request){
+    locationRequest=null
+    point=coords?{lat:coords.latitude,lng:coords.longitude}:null
+    setSkyLocation(point,shops)
+    const message=error?.code===1?'Location is off. Allow access for distances or search by town.':'Location unavailable. Search by town or try Near me again.'
+    locationState(!!point,false,point?'':message)
+    if(shops.length)render()
+   }
+   resolve()
+  }
+  if(!navigator.geolocation)return finish()
+  try{
+   navigator.geolocation.getCurrentPosition(
+    position=>finish(position.coords), error=>finish(null,error),
+    {timeout:9000,maximumAge:120000}
+   )
+  }catch(error){finish(null,error)}
+ })
+}
+$('locate').onclick=()=>{
+ if(!point&&!locationRequest){locate();return}
+ locationRequest=null
+ point=null
+ setSkyLocation(null,shops)
+ locationState(false)
+ render()
+}
+$('search').oninput=()=>{if(shops.length)render()}
+$('all').onclick=()=>{all=true;render()}
+$('open').onclick=()=>{all=false;render()}
+$('back').onclick=()=>{scrollTo({top:0,behavior:motion.matches?'instant':'smooth'});$('search').focus({preventScroll:true})}
+
+// Request only tiles that intersect this one visible, non-panning map.
+function staticMap(s){
+ const box=$('tiles'), w=box.clientWidth,h=box.clientHeight
+ const z=s.approx?14:15
+ const n=2**z, x=(s.lng+180)/360*n, y=(1-Math.asinh(Math.tan(s.lat*Math.PI/180))/Math.PI)/2*n
+ const left=x-w/512,top=y-h/512
+ for(let i=Math.floor(left);i<left+w/256;i++)for(let j=Math.floor(top);j<top+h/256;j++){
+  const tile=new Image(256,256)
+  tile.alt=''
+  tile.style.left=Math.round((i-left)*256)+'px'
+  tile.style.top=Math.round((j-top)*256)+'px'
+  tile.onerror=()=>{box.classList.add('failed');box.textContent='View address in Maps'}
+  tile.src='https://tile.openstreetmap.org/'+z+'/'+i+'/'+j+'.png'
+  box.append(tile)
+ }
+}
+function showDetail(s){
+ selected=s
+ const row=status(s,new Date())
+ const phone=s.phone.replace(/(\d{3})(\d{3})(\d{4})/,'($1) $2-$3')
+ const weekly=days.map((day,i)=>'<div class="'+(row.local.day===i?'today':'')+'"><dt>'+day+'</dt><dd>'+displayHours(s.hours[i])+'</dd></div>').join('')
+ // Start the detail illustration with a landmark from the shop’s part of the U.P.
+ const local={Munising:0,'Au Train':0,Houghton:3,Hancock:3,Calumet:1,Mohawk:4,Laurium:5,Paradise:6,Newberry:6,Marquette:7,Ishpeming:7,Negaunee:7}
+ let scene=s.city==="Mohawk"&&s.name.includes("Slim")?8:local[s.city]??{west:1,central:0,east:2}[s.region]
+ $('inside').innerHTML='<div class="introDetail"><h2 id="shop-title">'+esc(s.name)+'</h2><div id="detailStatus">'+detailStatus(s)+'</div></div>'+
+ actions(s)+'<div class="about"><p>'+esc(s.note)+'</p>'+(s.caution?'<p>'+esc(s.caution)+'</p>':'')+
+ '<div class="extras">'+(s.menu?link(s.menu,icon('menu')+'View menu','class="menu"'):'')+
+ '<button id="readReviews">'+icon('star')+'Google reviews</button></div></div>'+
+ '<div class="map">'+link(map(s),'<div id="tiles"></div><div class="marker">'+icon('pin')+'</div>','aria-label="Open address in Maps"')+
+ link('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors','class="credit"')+'</div>'+
+ '<div class="contact">'+link(map(s),icon('pin')+esc(address(s)))+link(tel(s),icon('call')+phone)+'</div>'+
+ '<h3>'+(s.seasonal?'In-season hours':'Pasty hours')+' · '+s.tz+'</h3><dl>'+weekly+'</dl>'+
+ '<div class="source">'+link(s.source,'Hours source')+' · Checked Dec 17, 2026</div>'+
+ '<figure><button id="detailArt"><img alt=""></button><figcaption></figcaption></figure>'
+ const detailArt=$('detailArt')
+ function updateArt(){
+  const [file,label]=landmarks[scene]
+  detailArt.querySelector('img').src=file+'.webp'
+  detailArt.setAttribute('aria-label',label+' · Show next U.P. landmark')
+  detailArt.nextElementSibling.textContent=label
+ }
+ detailArt.onclick=()=>{scene=(scene+1)%landmarks.length;updateArt()}
+ updateArt()
+ $('readReviews').onclick=()=>openReviews(s)
+ $('details').showModal()
+ $('details').scrollTop=0
+ staticMap(s)
+}
+let reviewRequest,shopScroll
+function resetReviews(){
+ reviewRequest?.abort()
+ reviewRequest=null
+ $('feedback').replaceChildren()
+ $('reviews').hidden=true
+ $('inside').hidden=false
+ $('details').setAttribute('aria-labelledby','shop-title')
+}
+$('shopBack').onclick=()=>{
+ resetReviews()
+ if($('tiles').clientWidth!==shopScroll.width){
+  $('tiles').replaceChildren()
+  staticMap(selected)
+ }
+ $('details').scrollTop=shopScroll.top
+ $('readReviews').focus({preventScroll:true})
+}
+function reviewRow(r){
+ const author=esc(r.author)
+ const avatar=r.photo?'<img width="36" height="36" alt="" referrerpolicy="no-referrer" src="'+esc(r.photo)+'">':''
+ return '<li><div class="byline">'+avatar+'<div><b>'+(r.profile?link(r.profile,author):author)+'</b>'+
+ '<div class="fine"><span aria-label="'+r.rating+' out of 5 stars" class="stars">'+'★'.repeat(r.rating)+'</span> '+esc(r.age||'')+'</div></div></div>'+
+ (r.body?'<p dir="auto">'+esc(r.body)+'</p>':'')+
+ '<div class="review-links">'+(r.link?link(r.link,'View review'):'')+(r.flag?link(r.flag,'Report'):'')+'</div></li>'
+}
+async function openReviews(s){
+ if(reviewRequest)return
+ const request=reviewRequest=new AbortController()
+ const fallback='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(s.name.split(' · ')[0]+', '+address(s))
+ shopScroll={top:$('details').scrollTop,width:$('tiles').clientWidth}
+ $('inside').hidden=true
+ $('reviews').hidden=false
+ $('details').setAttribute('aria-labelledby','review-title')
+ $('review-title').textContent=s.name+' · '+s.city
+ $('feedback').textContent='Loading Google reviews…'
+ $('details').scrollTop=0
+ $('shopBack').focus({preventScroll:true})
+ try{
+  const response=await fetch('/api/reviews',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({shop:s.id}),signal:request.signal,cache:'no-store'})
+  if(!response.ok)throw Error()
+  const data=await response.json()
+  if(request.signal.aborted)return
+  const rating=data.rating?'<strong>'+Number(data.rating).toFixed(1)+' ★</strong> '+Number(data.count).toLocaleString('en-US')+' ratings':''
+  $('feedback').innerHTML='<div class="summary">'+rating+'<span translate="no">Google Maps</span></div>'+
+   (data.reviews.length?'<p class="fine">Reviews sorted by relevance</p><ul>'+data.reviews.map(reviewRow).join('')+'</ul>':'<p>No reviews to show yet.</p>')+
+   data.providers.map(a=>'<p class="fine">'+(a.link?link(a.link,esc(a.name)):esc(a.name))+'</p>').join('')+
+   link(data.url||fallback,'View on Google Maps','class="menu"')
+ }catch{
+  if(!request.signal.aborted)$('feedback').innerHTML='<p>We couldn’t load reviews here. You can still look up the shop on Google Maps.</p>'+link(fallback,'Find on Google Maps','class="menu"')
+ }
+}
+$('list').onclick=e=>{
+ if(e.target.closest('a'))return
+ if(e.target.id==='clear'){$('search').value='';render();$('search').focus();return}
+ const button=e.target.closest('article')?.querySelector('.shop')
+ if(button){button.focus({preventScroll:true});showDetail(shops.find(s=>s.id===button.dataset.id))}
+}
+$('close').onclick=()=>$('details').close()
+$('details').onclick=e=>{
+ if(e.target!==$('details'))return
+ const b=$('details').getBoundingClientRect()
+ if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)$('details').close()
+}
+$('details').onclose=()=>{resetReviews();selected=null;$('inside').replaceChildren()}
+window.addEventListener('resize',()=>{if(selected&&$('reviews').hidden){$('tiles').replaceChildren();staticMap(selected)}})
+
+function splash(){
+ if(motion.matches)return
+ const intro=$('intro')
+ const duration=3400
+ const wheel=$('wheel')
+ const phase=$('phase')
+ const progress=intro.querySelector('.progress')
+ const rows=results(shops,{all:true}).rows
+ // Roll through a sample of the directory, then land on the first result.
+ function reel(target){
+  const others=rows.filter(r=>r.shop.name!==target.shop.name)
+  const entries=others.filter((_,i)=>i%3===1)
+  entries.push(target)
+  return entries
+ }
+ let entries=reel(rows.find(r=>r.open)||rows[0])
+ wheel.innerHTML=Array.from({length:7},()=>'<div><b></b><span></span></div>').join('')
+ function draw(p){
+  const v=3+(1-(1-p)**1.55)*(entries.length-4)
+  Array.from(wheel.children).forEach((el,i)=>{
+   const k=Math.floor(v)+i-3, offset=k-v
+   const row=entries[(k+entries.length)%entries.length]
+   el.firstChild.textContent=row.shop.name
+   el.lastChild.textContent=row.hours+(row.str?' '+row.shop.tz:'')
+   el.style.transform='translateZ(-100px) rotateX('+(-offset*25)+'deg) translateZ(100px)'
+   el.style.opacity=Math.max(0,1-Math.abs(offset)*.36)
+  })
+  progress.style.setProperty('--scan',p)
+ }
+ let frame,started=false,elapsed=0,lastTime=null,permission
+ function rotate(t){
+  if(!intro.open)return
+  // Count visible animation time only, even when a system prompt freezes the page.
+  if(lastTime!==null)elapsed+=Math.max(0,Math.min(t-lastTime,100))
+  lastTime=t
+  const p=Math.min(1,elapsed/duration)
+  draw(p)
+  const caption=p<.35?'Scanning '+shops.length+' U.P. shops':p<.73?'Checking local hours':point?'Sorting by distance':'Finding open shops'
+  if(phase.textContent!==caption)phase.textContent=caption
+  if(p<1)frame=requestAnimationFrame(rotate)
+  else intro.close()
+ }
+ function begin(){
+  if(started||!intro.open)return
+  started=true
+  frame=requestAnimationFrame(rotate)
+ }
+ function permissionChanged(){
+  if(permission.state!=='prompt')begin()
+ }
+ draw(0)
+ intro.showModal()
+ $('skip').onclick=()=>intro.close()
+ // A browser that never answers the location request still has a way through.
+ const fallback=setTimeout(()=>{if(permission?.state!=='prompt')begin()},9000)
+ intro.onclose=()=>{
+  clearTimeout(fallback)
+  cancelAnimationFrame(frame)
+  permission?.removeEventListener('change',permissionChanged)
+ }
+ navigator.permissions?.query({name:'geolocation'}).then(result=>{
+  if(!intro.open||started)return
+  permission=result
+  if(permission.state==='prompt'){
+   phase.textContent='Share your location to see distances'
+   permission.addEventListener('change',permissionChanged)
+  }else begin()
+ }).catch(()=>{}) // Browsers without geolocation permission queries use the location callback.
+ return ()=>{
+  if(point)entries=reel(results(shops,{point}).rows[0])
+  begin()
+ }
+}
+async function init(){
+ try{
+  const res=await fetch('./shops.json')
+  if(!res.ok)throw Error()
+  shops=await res.json()
+  render()
+  const ready=splash()
+  locate().then(ready)
+  const refresh=()=>{if(!document.hidden)render()}
+  function nextMinute(){
+   setTimeout(()=>{refresh();nextMinute()},60100-(Date.now()%60000))
+  }
+  nextMinute()
+  new ResizeObserver(()=>{$('search').placeholder=$('search').clientWidth<200?'Town or shop':'Search by town or shop'}).observe($('search'))
+  document.addEventListener('visibilitychange',refresh)
+  window.addEventListener('pageshow',refresh)
+ }catch(error){
+  $('intro').close()
+  $('notice').innerHTML='Couldn’t load the directory. <button id="retry">Try again</button>'
+  $('retry').onclick=init
+  console.error(error)
+ }
+}
+init()
