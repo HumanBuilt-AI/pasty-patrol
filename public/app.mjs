@@ -88,7 +88,7 @@ setPaused(paused)
 
 // Running Man. The upper body leads each step. Each boot travels independently
 // of its leg so the planted sole can slide along the ground between knee lifts.
-function setupDance(mascot){
+function runningMan(mascot){
  const part=name=>mascot.querySelector('.'+name)
  const torso=part('trot'),head=part('nod'),arm=part('swing')
  const legs=['left','right'].map(name=>{
@@ -104,7 +104,6 @@ function setupDance(mascot){
  const raiseRight=[-5,-6,4,-36, 96,161,99,173,0, 154,124,145,143,4]
  const steps=[rest,windup,kick,raiseLeft,slide,raiseRight,kick,raiseLeft,slide,raiseRight,kick,raiseLeft,slide,raiseRight,kick,windup,rest]
  const beat=182
- let timer,frame,visible=false,first=true
  function pose(ms){
   const i=Math.floor(ms/beat),f=ms/beat-i
   const ease=f*f*(3-2*f)
@@ -122,15 +121,20 @@ function setupDance(mascot){
   })
  }
  function reset(){
-  cancelAnimationFrame(frame)
-  clearTimeout(timer)
   for(const el of [torso,head,arm])el.removeAttribute('transform')
   legs.forEach(({shin,boot,rest,angle})=>{
    shin.setAttribute('d',rest)
    boot.setAttribute('transform',angle)
   })
  }
+ return {pose,reset,duration:beat*(steps.length-1)}
+}
+function setupDance(mascot){
+ const {pose,reset,duration}=runningMan(mascot)
+ let timer,frame,visible=false,first=true
  function schedule(){
+  cancelAnimationFrame(frame)
+  clearTimeout(timer)
   reset()
   if(!visible||motion.matches||document.hidden||$('intro').open||$('details').open)return
   timer=setTimeout(()=>{
@@ -138,7 +142,7 @@ function setupDance(mascot){
    const start=performance.now()
    function step(now){
     const ms=Math.max(0,now-start)
-    if(ms>=beat*(steps.length-1))return schedule()
+    if(ms>=duration)return schedule()
     pose(ms)
     frame=requestAnimationFrame(step)
    }
@@ -155,7 +159,8 @@ function setupDance(mascot){
   new MutationObserver(schedule).observe(dialog,{attributes:true,attributeFilter:['open']})
  }
 }
-setupDance(document.querySelector('.mascot'))
+const headerMascot=document.querySelector('.brand .mascot')
+setupDance(headerMascot)
 
 function actions(s) {
  const links=[['call','Call',tel(s)],['map','Map',map(s)],['order',s.shipping?'Ship':'Order',s.order],['website','Website',s.web]]
@@ -459,13 +464,31 @@ function splash(){
   if(permission.state!=='prompt')begin()
  }
  draw(0)
+ // Share the header's SVG paint definitions and Running Man choreography.
+ const dancer=headerMascot.cloneNode(true)
+ dancer.querySelector('defs').remove()
+ $('introMascot').replaceChildren(dancer)
+ const dance=runningMan(dancer)
+ let danceFrame
+ function danceStep(now){
+  if(!intro.open)return
+  dance.pose(Math.max(0,now-danceStart)%dance.duration)
+  danceFrame=requestAnimationFrame(danceStep)
+ }
  intro.showModal()
+ const danceStart=performance.now()
+ danceFrame=requestAnimationFrame(danceStep)
+ const stopIntro=()=>intro.close()
+ motion.addEventListener('change',stopIntro)
  $('skip').onclick=()=>intro.close()
  // A browser that never answers the location request still has a way through.
  const fallback=setTimeout(()=>{if(permission?.state!=='prompt')begin()},9000)
  intro.onclose=()=>{
   clearTimeout(fallback)
   cancelAnimationFrame(frame)
+  cancelAnimationFrame(danceFrame)
+  motion.removeEventListener('change',stopIntro)
+  dancer.remove()
   permission?.removeEventListener('change',permissionChanged)
  }
  navigator.permissions?.query({name:'geolocation'}).then(result=>{
