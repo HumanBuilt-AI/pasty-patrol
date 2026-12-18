@@ -14,7 +14,7 @@ main{max-width:1080px;width:91%;margin:auto;padding-top:26px}
 header{display:grid;grid-template-columns:61% 39%;grid-template-rows:auto auto;align-items:center}
 .brand{display:flex;align-items:center;gap:2%;align-self:end;padding-bottom:26px}
 .mascot{width:23%;margin-left:-1.5%}
-h1,.stage h2{font:900 clamp(2.7rem,6.32vw,4.7rem)/1.04 Fraunces,Georgia,serif;letter-spacing:-.044em;word-spacing:.065em;color:#103a32}
+h1{font:900 clamp(2.7rem,6.32vw,4.7rem)/1.04 Fraunces,Georgia,serif;letter-spacing:-.044em;word-spacing:.065em;color:#103a32}
 .brand p{font-size:clamp(.95rem,1.9vw,1.3rem);color:#42645c;letter-spacing:-.022em;font-weight:500;margin:6px 0 0 .25em}
 #scene{position:relative;grid-area:1/2/3/3;height:clamp(245px,25vw,302px);margin-left:6%}
 #landmark{width:100%;height:calc(100% - 27px);display:block;border-radius:30px}
@@ -130,8 +130,20 @@ figcaption{margin-top:4px}
 #intro{width:100%;height:100%;max-width:none;max-height:none;border-radius:0;background:linear-gradient(158deg,#d9efeb,#f8f6ed);margin:0}
 #intro[open]{display:grid;place-items:center}
 .stage{text-align:center;width:min(500px,94vw);padding:15px 0}
-#introMascot .mascot{width:148px;margin:0 auto}
-.stage h2{font-size:clamp(2rem,7.5vw,2.85rem);margin:6px 0 20px}
+.introSeal{position:relative;width:min(75vw,clamp(166px,35dvh,290px));aspect-ratio:1;margin:0 auto 18px}
+.introSeal h2{margin:0;color:#103a32}
+.introRing{width:100%;height:auto;stroke:none;fill:currentColor;font:900 32px Fraunces,Georgia,serif;letter-spacing:-.025em}
+#introMascot{position:absolute;inset:21.5%;display:grid;place-items:center}
+#introMascot .mascot{width:100%;margin:0}
+@media(prefers-reduced-motion:no-preference){
+ #intro[open] .introRing{animation:patrolTurn 26s linear infinite}
+}
+@keyframes patrolTurn{from{transform:rotate(-24deg)}to{transform:rotate(336deg)}}
+@media(max-height:480px) and (min-width:560px){
+ .stage{display:grid;width:94vw;max-width:800px;grid-template-columns:36% 1fr;align-items:center;padding:0 0 0 2%;margin-top:42px}
+ .introSeal{grid-row:1/4;margin:0;width:min(32vw,65dvh)}
+ .stage .progress{margin:12px auto}
+}
 #skip{position:absolute;right:20px;top:max(20px,env(safe-area-inset-top));background:#ffffffb8}
 .window{height:150px;overflow:hidden;perspective:520px;position:relative;mask-image:linear-gradient(transparent,black 33%,black 67%,transparent)}
 .window:before{content:"";position:absolute;top:calc(50% - 22px);height:44px;inset-inline:0;background:#ffffffb3;border-radius:15px}
