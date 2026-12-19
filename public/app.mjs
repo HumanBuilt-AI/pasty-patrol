@@ -32,7 +32,9 @@ const landmarks=[
  ['jampot','The Jampot','Near Eagle River','The monks make wild berry preserves just down the road from Jacobs Falls.'],
  ['falls','Tahquamenon Falls','Paradise','That root beer color comes from tannins in the swamps upstream.'],
  ['presque','Presque Isle Park','Marquette','The Black Rocks at the edge of Lake Superior are 1.7 billion years old.'],
- ['bohemia','Mount Bohemia','Lac La Belle','Lake Superior supplies the powder. The skiers make the first tracks.']
+ ['bohemia','Mount Bohemia','Lac La Belle','Lake Superior supplies the powder. The skiers make the first tracks.'],
+ ['baraga','Bishop Baraga Shrine','Between Baraga and L’Anse','Those snowshoes above Keweenaw Bay are 26 feet long.'],
+ ['sunset','Sunset Point at Presque Isle','Marquette','Grab a seat on the west side of the park and watch the sun slip behind Lake Superior.']
 ]
 let current=0,shops=[],point=null,all=false,locationRequest=null,selected=null
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -319,7 +321,7 @@ function showDetail(s){
  const phone=s.phone.replace(/(\d{3})(\d{3})(\d{4})/,'($1) $2-$3')
  const weekly=days.map((day,i)=>'<div class="'+(row.local.day===i?'today':'')+'"><dt>'+day+'</dt><dd>'+displayHours(s.hours[i])+'</dd></div>').join('')
  // Start the detail illustration with a landmark from the shop’s part of the U.P.
- const local={Munising:0,'Au Train':0,Houghton:3,Hancock:3,Calumet:1,Mohawk:4,Laurium:5,Paradise:6,Newberry:6,Marquette:7,Ishpeming:7,Negaunee:7}
+ const local={Munising:0,'Au Train':0,Houghton:3,Hancock:3,Calumet:1,Mohawk:4,Laurium:5,Paradise:6,Newberry:6,Marquette:7,Ishpeming:7,Negaunee:7,Baraga:9,"L'Anse":9}
  let scene=s.city==="Mohawk"&&s.name.includes("Slim")?8:local[s.city]??{west:1,central:0,east:2}[s.region]
  $('inside').innerHTML='<div class="introDetail"><h2 id="shop-title">'+esc(s.name)+'</h2><div id="detailStatus">'+detailStatus(s)+'</div></div>'+
  actions(s)+'<div class="about"><p>'+esc(s.note)+'</p>'+(s.caution?'<p>'+esc(s.caution)+'</p>':'')+
