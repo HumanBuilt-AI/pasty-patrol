@@ -33,7 +33,7 @@ export function conditions(data,point,now){
  const stations=data.reports.filter(s=>fresh(s.observed,now)&&miles(point,s)<85)
  const report=stations.sort((a,b)=>miles(point,a)-miles(point,b))[0]
  const {kind='dry',strength=0,cover=0,fog=false}=report||{}
- const label=kind!=='dry'?['','Light ','','Heavy '][strength]+kind:
+ const label=kind==='ice'?'Freezing rain':kind!=='dry'?['','Light ','','Heavy '][strength]+kind:
   fog?'Mist':cover>=.95?'Overcast':cover>=.7?'Cloudy':cover>=.3?'Partly cloudy':'Clear'
  let activity=0
  const forecast=data.aurora
@@ -44,8 +44,9 @@ export function conditions(data,point,now){
    if(dx<=1.5&&dy>=-1&&dy<=4)activity=Math.max(activity,value/(1+.38*Math.abs(dy)+.3*dx))
   }
  }
- const icon=kind!=='dry'?kind:fog?'mist':cover>=.7?'cloud':cover>=.3?'partly':'clear'
- return {icon,station:report?.station,tempF:report?.tempF,label:label[0].toUpperCase()+label.slice(1),
+ const icon=kind==='ice'?'rain':kind!=='dry'?kind:fog?'mist':cover>=.7?'cloud':cover>=.3?'partly':'clear'
+ const storm=kind==='snow'&&(strength===3||report.blowing)&&Math.max(report.speed||0,report.gust||0)>=30
+ return {icon,storm,speed:report?.speed,gust:report?.gust,direction:report?.direction,showers:report?.showers,station:report?.station,tempF:report?.tempF,label:label[0].toUpperCase()+label.slice(1),
   kind,strength,cover,activity:smooth(Math.sqrt(activity/40)),
   summary:report?report.station+' · '+label[0].toUpperCase()+label.slice(1):'',
   observed:report?.observed}

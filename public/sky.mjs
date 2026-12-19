@@ -16,7 +16,7 @@ function reset(){
  sky.width=Math.min(W,1120)
  sky.height=Math.min(500,Math.ceil(get('sky').clientHeight))
  flakes.width=W;flakes.height=H
- cloud=Array.from({length:Math.min(610,Math.floor(W*H/2000))},(_,i)=>{
+ cloud=Array.from({length:Math.ceil(1.8*Math.min(610,Math.floor(W*H/2000)))},(_,i)=>{
   const d=random()**2
   return {x:random()*(W+120)-60,y:random()*H,r:.7+2.5*d,speed:25+62*d,drift:random()*6,d,i}
  })
@@ -59,38 +59,63 @@ function curtains(t){
  }
  light.resetTransform();light.globalAlpha=1
 }
+let local={},depth=0
+function settle(dt){
+ depth=Math.min(1,depth+dt*(local.storm?1:strength*.26)/30)
+ root.style.setProperty('--snow-depth',(depth*3).toFixed(2)+'px')
+}
 function flurry(t,dt){
  air.clearRect(0,0,W,H)
- const wind=13+13*sin(t*.75)+9*sin(.4*t)
- const count=Math.floor(cloud.length*[0,.28,.6,1][strength])
+ const {speed,gust,direction,storm,showers}=local
+ // Meteorological bearings point toward the source. West blows right.
+ const bearing=Number.isFinite(direction)?direction*PI/180:null
+ const pulse=(.5+.5*sin(.85*t+sin(.31*t)))**3
+ const knots=Math.min(60,(speed||0)+Math.max(0,(gust||0)-(speed||0))*pulse)
+ const wind=speed==null?13+13*sin(t*.75)+9*sin(.4*t):
+  knots*5*(bearing==null?sin(t*.33):-sin(bearing))
+ const burst=showers&&precip==='snow'?Math.max(0,sin(.32*t+sin(.13*t)))**4:0
+ const density=storm?1.75:[0,.28,.6,1][strength]+burst*.62
+ const count=Math.floor(cloud.length*density/1.8)
+ if(precip==='snow'&&depth<1&&dt&&Math.floor(t*3)!==Math.floor((t-dt)*3))settle(1/3)
+ if(storm){
+  air.globalAlpha=.12+.09*pulse
+  air.fillStyle='#e2eff8'
+  air.fillRect(0,0,W,H)
+ }
  for(let i=0;i<count;i++){
   const f=cloud[i]
-  if(precip==='rain'){
-   const speed=320+f.d*420
-   const tilt=.13+.05*sin(.5*t)
-   f.y+=dt*speed
-   f.x-=dt*speed*tilt
+  if(precip==='rain'||precip==='ice'){
+   const ice=precip==='ice'
+   const speedRain=320+f.d*420
+   const tilt=speed==null?.13+.05*sin(.5*t):-wind/speedRain
+   f.y+=dt*speedRain
+   f.x-=dt*speedRain*tilt
    if(f.y>H+20){f.y=-16;f.x=random()*(W+20)}
-   if(f.x<0)f.x=W+10
-   const length=7+13*f.d
-   air.strokeStyle=night?'#a9d9f5':'#426589'
+   if(f.x< -10)f.x=W+10
+   if(f.x>W+10)f.x=-10
+   const length=ice?4+6*f.d:7+13*f.d
+   air.strokeStyle=ice?'#83cfff':night?'#a9d9f5':'#426589'
    air.globalAlpha=.25+f.d*.3
    air.lineWidth=.65+.6*f.d
    air.beginPath();air.moveTo(f.x,f.y)
    air.lineTo(f.x-tilt*length,f.y+length);air.stroke()
+   if(ice){
+    air.fillStyle='#efffff';air.globalAlpha=.92
+    air.beginPath();air.arc(f.x,f.y,1+f.d,0,2*PI);air.fill()
+   }
    continue
   }
   let dx=f.x-cursor.x,dy=f.y-cursor.y,dist=Math.hypot(dx,dy)
   const push=dist<84?4*(1-dist/84):0
-  f.y+=dt*(f.speed+push*dy)
-  f.x+=dt*(wind*(1+f.d)+17*sin(t+f.drift)+push*dx)
+  f.y+=dt*(f.speed*(storm?1.9:1+burst*.5)+knots*.55+push*dy)
+  f.x+=dt*(wind*(1+f.d)+ (storm?65*sin(t+f.drift):0)+17*sin(t+f.drift)+push*dx)
   if(f.y>H+10){f.y=-8;f.x=random()*W}
   if(f.x>W+12)f.x=-10
   if(f.x< -12)f.x=W+9
-  air.globalAlpha=.45+.44*f.d
+  air.globalAlpha=night?.45+.44*f.d:.82+.18*f.d
   air.fillStyle=night?'#f6ffff':'#fff'
-  air.beginPath();air.arc(f.x,f.y,f.r,0,2*PI);air.fill()
-  if(!night){air.lineWidth=.65;air.strokeStyle='#6592ad66';air.stroke()}
+  air.beginPath();air.arc(f.x,f.y,f.r+(night?0:.42),0,2*PI);air.fill()
+  if(!night){air.lineWidth=.85;air.strokeStyle='#36597599';air.stroke()}
   if(f.d>.76){
    air.globalAlpha=.15;air.beginPath();air.arc(f.x,f.y,f.r*1.62,0,2*PI);air.fill()
   }
@@ -168,6 +193,10 @@ function paint(){
  }else if(night)curtains(performance.now()/1000)
  precip=snowOverride==null?weather.kind:snowOverride?'snow':'dry'
  strength=snowOverride==null?weather.strength:snowOverride?2:0
+ local=snowOverride==null?weather:{}
+ root.classList.toggle('blowing',!!local.storm)
+ if(precip!=='snow'){depth=0;root.style.removeProperty('--snow-depth')}
+ else if(motion.matches&&!depth)settle(15)
  falling=precip!=='dry'
  root.dataset.precip=precip
  snow.setAttribute('aria-pressed',String(precip==='snow'))
