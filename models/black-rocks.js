@@ -4,26 +4,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 // A preview with this aspect ratio fits exactly like the camera at zoom 1.
 export const frameWidth=13.04,frameHeight=11.1
-export function mount(canvas,controls,toggle,file="presque"){
-const $=id=>controls.querySelector('[data-action="'+id+'"]')
-const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
-renderer.setPixelRatio(Math.min(2,devicePixelRatio))
-renderer.shadowMap.enabled=true
-renderer.shadowMap.type=T.PCFShadowMap
-const scene=new T.Scene(), camera=new T.OrthographicCamera(-7,7,6,-6,.1,100)
-const ctrl=new OrbitControls(camera,canvas)
-ctrl.enablePan=false
-ctrl.enableDamping=true
-ctrl.dampingFactor=.085
-ctrl.rotateSpeed=.67
-ctrl.minPolarAngle=.31
-ctrl.maxPolarAngle=1.54
-ctrl.minZoom=.78
-ctrl.maxZoom=2.65
-ctrl.target.set(0,2.43,0)
-camera.position.set(10,10.8,19)
-ctrl.update()
-ctrl.saveState()
+function makeScene(file){
+const scene=new T.Scene()
 let seed=373
 const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 const range=(a,b)=>a+(b-a)*rnd(),pick=a=>a[Math.floor(rnd()*a.length)]
@@ -92,10 +74,6 @@ function maple(x,z,h,r,p,base=2.15){
 
 const ripples=[],birds=[],updates=[]
 const focus={sunset:1.85,bridge:1.8,rocks:2.1,baraga:2.85,jampot:1.62,eagle:1.8,falls:2,quincy:2.65,snow:2.75,bohemia:2.65}[file]??2.43
-camera.position.y+=focus-ctrl.target.y
-ctrl.target.y=focus
-ctrl.update()
-ctrl.saveState()
 if(file==='presque'){
 box(0,-.375,0,10,.75,7,'#197f99')
 box(0,.002,0,9.998,.012,6.998,'#2196ac')
@@ -165,59 +143,7 @@ for(let j=0;j<3;j++){
  build(file,{T,add,box,cone,lump,batch,rock,pine,maple,rnd,range,pick,scene,updates})
  batch()
 }
-const size=new T.Vector2()
-function resize(){
- const w=canvas.clientWidth,h=canvas.clientHeight
- // Reassigning canvas dimensions clears the frame, even for an unchanged size.
- if(!w||!h||w===size.x&&h===size.y)return
- size.set(w,h)
- renderer.setSize(w,h,false)
- const half=Math.max(frameHeight,frameWidth*h/w)/2
- Object.assign(camera,{left:-half*w/h,right:half*w/h,top:half,bottom:-half})
- camera.updateProjectionMatrix()
- draw(0)
-}
-function spin(on){
- ctrl.autoRotate=on
- ctrl.autoRotateSpeed=1.45
- $('spin').setAttribute('aria-pressed',on)
- $('spin').innerHTML=on?'Ⅱ &nbsp; Pause spin':'↻ &nbsp; Auto-spin'
-}
-spin(false)
-ctrl.addEventListener('start',()=>spin(false))
-$('spin').onclick=()=>spin(!ctrl.autoRotate)
-function reset(){spin(false);ctrl.enableDamping=false;ctrl.update();ctrl.reset();ctrl.enableDamping=true}
-$('home').onclick=reset
-function zoom(factor){camera.zoom=T.MathUtils.clamp(camera.zoom*factor,ctrl.minZoom,ctrl.maxZoom);camera.updateProjectionMatrix()}
-$('plus').onclick=()=>zoom(1.18)
-$('minus').onclick=()=>zoom(1/1.18)
-canvas.onkeydown=e=>{
- if(e.key==='Home')return reset()
- if(!e.key.startsWith('Arrow'))return
- e.preventDefault()
- e.stopPropagation()
- spin(false)
- const v=new T.Spherical().setFromVector3(camera.position.clone().sub(ctrl.target))
- v.theta+=({ArrowLeft:.24,ArrowRight:-.24}[e.key]||0)
- v.phi+=({ArrowUp:-.1,ArrowDown:.1}[e.key]||0)
- camera.position.setFromSpherical(v).add(ctrl.target)
- ctrl.update()
-}
-let last,t=0
-const reduce=matchMedia('(prefers-reduced-motion:reduce)')
-let playing=toggle.dataset.playing==null?!reduce.matches:toggle.dataset.playing==='true'
-function play(on){
- playing=on
- toggle.dataset.playing=on
- toggle.textContent=on?'Pause animation':'Play animation'
- if(!on)spin(false)
-}
-play(playing)
-toggle.onclick=()=>play(!playing)
-function preference(){play(!reduce.matches)}
-reduce.addEventListener('change',preference)
-function draw(dt){
- ctrl.update(dt)
+function update(t){
  for(const [l,x,i] of ripples){
  l.position.x=x+.07*Math.sin(t*1.2+i)
  l.scale.x=.66+.34*Math.sin(i+t*2)
@@ -229,27 +155,159 @@ function draw(dt){
  g.children.forEach((m,j)=>m.rotation.z=(j?1:-1)*(.37+.28*Math.sin(t*3.4+i)))
  })
  for(const update of updates)update(t)
- renderer.render(scene,camera)
 }
-// Mount returns with the same frame the preview exporter captures.
+function dispose(){
+ scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()})
+ sun.shadow.dispose()
+}
+return {scene,focus,update,dispose}
+}
+
+const vertical=new T.Vector3(0,1,0)
+function setView(camera,focus,yaw){
+ camera.position.set(10,focus+8.37,19).applyAxisAngle(vertical,yaw)
+ camera.lookAt(0,focus,0)
+}
+
+function makeView(canvas){
+const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
+renderer.setPixelRatio(Math.min(2,devicePixelRatio))
+renderer.shadowMap.enabled=true
+renderer.shadowMap.type=T.PCFShadowMap
+const camera=new T.OrthographicCamera(-7,7,6,-6,.1,100)
+const size=new T.Vector2()
+function resize(w=canvas.clientWidth,h=canvas.clientHeight){
+ // Reassigning canvas dimensions clears the frame, even for an unchanged size.
+ if(!w||!h||w===size.x&&h===size.y)return
+ size.set(w,h)
+ renderer.setSize(w,h,false)
+ const half=Math.max(frameHeight,frameWidth*h/w)/2
+ Object.assign(camera,{left:-half*w/h,right:half*w/h,top:half,bottom:-half})
+ camera.updateProjectionMatrix()
+ return true
+}
+function render(model,t){
+ model.update(t)
+ renderer.render(model.scene,camera)
+}
+function dispose(){
+ renderer.dispose()
+ renderer.forceContextLoss()
+}
+return {camera,resize,render,dispose}
+}
+
+// The carousel needs just one renderer. Side landmarks remain static images.
+export function createPreview(canvas){
+ const view=makeView(canvas)
+ let file,model
+ function draw(next,yaw,t){
+  if(next!==file){
+   model?.dispose()
+   model=makeScene(next)
+   file=next
+  }
+  // Use the same aspect as the still so the current frame can open in the dialog.
+  view.resize(frameWidth*25,frameHeight*25)
+  setView(view.camera,model.focus,yaw)
+  view.render(model,t)
+ }
+ return {draw,dispose(){model?.dispose();view.dispose()}}
+}
+
+export function mount(canvas,controls,toggle,file="presque",pose){
+const $=id=>controls.querySelector('[data-action="'+id+'"]')
+const view=makeView(canvas),model=makeScene(file),{camera}=view
+const ctrl=new OrbitControls(camera,canvas)
+ctrl.enablePan=false
+ctrl.enableDamping=true
+ctrl.dampingFactor=.085
+ctrl.rotateSpeed=.67
+ctrl.minPolarAngle=.31
+ctrl.maxPolarAngle=1.54
+ctrl.minZoom=.78
+ctrl.maxZoom=2.65
+ctrl.target.set(0,model.focus,0)
+setView(camera,model.focus,0)
+ctrl.update()
+ctrl.saveState()
+if(pose)setView(camera,model.focus,pose.yaw)
+let last,t=pose?.t??0,held=false,resumeAt=performance.now()+900
+const reduce=matchMedia('(prefers-reduced-motion:reduce)')
+let playing=toggle.dataset.playing==null?!reduce.matches:toggle.dataset.playing==='true'
+let spinning=toggle.dataset.spin==null?!reduce.matches:toggle.dataset.spin==='true'
+function rest(){resumeAt=performance.now()+2700;ctrl.autoRotate=false}
+function sync(){
+ const on=playing&&spinning
+ if(!on)ctrl.autoRotate=false
+ $('spin').setAttribute('aria-pressed',on)
+ $('spin').innerHTML=on?'Ⅱ &nbsp; Pause spin':'↻ &nbsp; Auto-spin'
+ toggle.textContent=playing?'Pause animation':'Play animation'
+}
+ctrl.addEventListener('start',()=>{held=true;rest()})
+ctrl.addEventListener('end',()=>{held=false;rest()})
+$('spin').onclick=()=>{
+ spinning=!(playing&&spinning)
+ if(spinning){playing=true;resumeAt=0;toggle.dataset.playing=true}
+ toggle.dataset.spin=spinning
+ sync()
+}
+function reset(){rest();ctrl.enableDamping=false;ctrl.update();ctrl.reset();ctrl.enableDamping=true}
+$('home').onclick=reset
+function zoom(factor){rest();camera.zoom=T.MathUtils.clamp(camera.zoom*factor,ctrl.minZoom,ctrl.maxZoom);camera.updateProjectionMatrix()}
+$('plus').onclick=()=>zoom(1.18)
+$('minus').onclick=()=>zoom(1/1.18)
+canvas.onkeydown=e=>{
+ if(e.key==='Home')return reset()
+ if(!e.key.startsWith('Arrow'))return
+ e.preventDefault()
+ e.stopPropagation()
+ rest()
+ const v=new T.Spherical().setFromVector3(camera.position.clone().sub(ctrl.target))
+ v.theta+=({ArrowLeft:.24,ArrowRight:-.24}[e.key]||0)
+ v.phi+=({ArrowUp:-.1,ArrowDown:.1}[e.key]||0)
+ camera.position.setFromSpherical(v).add(ctrl.target)
+ ctrl.update()
+}
+toggle.onclick=()=>{
+ playing=!playing
+ toggle.dataset.playing=playing
+ sync()
+}
+function preference(){
+ playing=spinning=!reduce.matches
+ delete toggle.dataset.spin
+ delete toggle.dataset.playing
+ sync()
+}
+sync()
+reduce.addEventListener('change',preference)
+function draw(dt){
+ ctrl.update(dt)
+ view.render(model,t)
+}
+function resize(){if(view.resize())draw(0)}
 resize()
 const observer=new ResizeObserver(resize)
 observer.observe(canvas)
-renderer.setAnimationLoop(now=>{
+function tick(now){
  const dt=last==null?0:Math.min((now-last)/1000,.05)
  last=now
  if(playing)t+=dt
+ ctrl.autoRotate=playing&&spinning&&!held&&now>=resumeAt
+ // Ease into a 75-second orbit after the visitor lets go.
+ ctrl.autoRotateSpeed=.8*T.MathUtils.smoothstep(now-resumeAt,0,1000)
  draw(dt)
-})
+ frame=requestAnimationFrame(tick)
+}
+let frame=requestAnimationFrame(tick)
 return ()=>{
- renderer.setAnimationLoop(null)
+ cancelAnimationFrame(frame)
  observer.disconnect()
  reduce.removeEventListener('change',preference)
  ctrl.dispose()
- scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()})
- sun.shadow.dispose()
- renderer.dispose()
- renderer.forceContextLoss()
+ model.dispose()
+ view.dispose()
  toggle.onclick=null
 }
 }

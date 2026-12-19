@@ -86,7 +86,7 @@ footer{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:26px 20px
 #back,#skip,#close{min-height:44px;padding:0 18px;border-radius:30px;background:#e1ebe6;color:var(--ink)}
 #back{grid-column:1/-1;justify-self:center}
 @media(hover:hover){
- #landmark:hover img{translate:0 -4px}
+ #landmark:hover :is(img,canvas){translate:0 -4px}
  #locate:hover{filter:brightness(.94)}
  article:hover{box-shadow:0 5px 20px #193c2c12,0 1px 3px #25423712;translate:0 -2px}
  .actions a:hover,#back:hover,#close:hover{background:#daede5}
@@ -164,10 +164,10 @@ figcaption{margin-top:4px}
  #list{grid-template-columns:1fr;gap:14px}
  header{grid-template-columns:1fr;grid-template-rows:auto auto auto}
  .brand{justify-content:center;padding-bottom:0;gap:min(3vw,16px)}
- .brand .mascot{width:min(17vw,90px);margin:0}
- .brand p{font-size:min(3.65vw,19px);line-height:1.25;margin:1vw 0 0 2px}
- .brand h1{font-size:min(9vw,48px);line-height:.94}
- #scene{grid-area:2/1;height:calc(min(28vw,164px) + 34px);margin:7px 0 0}
+ .brand .mascot{width:min(19vw,100px);margin:0}
+ .brand p{font-size:min(3.9vw,20px);line-height:1.25;margin:1vw 0 0 2px}
+ .brand h1{font-size:min(9.7vw,52px);line-height:.94}
+ #scene{grid-area:2/1;height:calc(min(40vw,240px) + 34px);margin:13px 0 0}
  #landmark{height:calc(100% - 34px);overflow:hidden;border-radius:0}
  #rotate{height:34px;width:34px}
  .tools{grid-column:1/-1;margin-top:10px;padding:4px 4px 4px 14px}
@@ -240,7 +240,7 @@ html[data-precip="snow"] #flakes{opacity:.93}
  article,.tools,.segments,.weather,.actions a,.brand p,h1,.status,body,#art{transition-property:color,background-color,filter,box-shadow,translate;transition-duration:.45s}
 }
 @media(max-width:760px){
- #sky{height:408px}
+ #sky{height:470px}
  .conditions{justify-content:space-between;gap:2px}
  .controls{margin-top:12px;gap:9px}
  .date{font-size:clamp(.81rem,3.5vw,.95rem);gap:5px}
@@ -304,7 +304,7 @@ svg.mascot{height:auto;aspect-ratio:220/213;stroke:none;stroke-width:1;stroke-li
 #automatic{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 #automatic:after{content:"";position:absolute;inset:0}
 @media(max-width:760px){
- #atmosphere,#twilight,#overcast{height:408px}
+ #atmosphere,#twilight,#overcast{height:470px}
  #report,#automatic{font-size:.78rem}
 }
 @media(min-width:761px) and (max-width:900px){
@@ -379,15 +379,16 @@ html:not(.night) #details .status strong:not(.green){color:#50483f}
 }
 #landmark{position:relative;touch-action:pan-y;cursor:grab;user-select:none;isolation:isolate}
 #landmark:active{cursor:grabbing}
-#landmark img{position:absolute;left:50%;top:56%;width:74%;height:88%;object-fit:contain;user-select:none;-webkit-user-drag:none;translate:none}
+#landmark canvas{pointer-events:none}
+#landmark :is(img,canvas){position:absolute;left:50%;top:56%;width:74%;height:88%;object-fit:contain;user-select:none;-webkit-user-drag:none;translate:none}
 .scene-nav{font-weight:600;color:var(--soft);font-size:14px;gap:4px}
-.night #landmark img{filter:brightness(.83) saturate(.85)}
+.night #landmark :is(img,canvas){filter:brightness(.83) saturate(.85)}
 @media(max-width:760px){
- #landmark:hover img{translate:none}
- #landmark img{width:41%;height:100%;top:50%}
- .scene-nav{font-size:13px;gap:0;line-height:1.1;text-align:center}
+ #landmark:hover :is(img,canvas){translate:none}
+ #landmark :is(img,canvas){width:48%;height:100%;top:50%}
+ .scene-nav{font-size:14px;gap:0;line-height:1.1;text-align:center}
 }
-@media(min-width:761px) and (max-width:1200px){#landmark img{width:69%}}
+@media(min-width:761px) and (max-width:1200px){#landmark :is(img,canvas){width:69%}}
 
 #place{width:min(660px,94vw);background:linear-gradient(#d6edf7,#f7fbf7 70%);text-align:center}
 .night #place{background:linear-gradient(#10273b,#162e3c)}
@@ -424,6 +425,6 @@ html:not(.night):is([data-precip="snow"],[data-precip="ice"]) #atmosphere:after{
 html:not(.night):is([data-precip="snow"],[data-precip="ice"]) :is(.brand p,.scene-nav,.date){color:#102e34}
 html:not(.night)[data-precip="snow"] #flakes{mask-image:linear-gradient(black 21%,#0008 36%,#0003 55%)}
 html[data-precip="snow"] .brand h1{text-shadow:0 calc(-1 * var(--snow-depth,0px)) 0 #fff}
-html[data-precip="snow"] #landmark img{filter:drop-shadow(0 calc(-1 * var(--snow-depth,0px)) 0 #f4fcff)}
-html.night[data-precip="snow"] #landmark img{filter:brightness(.85) saturate(.85) drop-shadow(0 calc(-1 * var(--snow-depth,0px)) 0 #eaf7ff)}
+html[data-precip="snow"] #landmark :is(img,canvas){filter:drop-shadow(0 calc(-1 * var(--snow-depth,0px)) 0 #f4fcff)}
+html.night[data-precip="snow"] #landmark :is(img,canvas){filter:brightness(.85) saturate(.85) drop-shadow(0 calc(-1 * var(--snow-depth,0px)) 0 #eaf7ff)}
 .blowing #landmark{opacity:.76}
