@@ -62,23 +62,32 @@ const slides=landmarks.map(([file,name],i)=>{
  const img=i===0?$('art'):new Image()
  img.alt=''
  img.draggable=false
- if(i)img.src=file+'.webp'
+ if(i)img.src='previews/'+file+'.webp'
  ring.append(img)
  return img
 })
+const mobileHeader=matchMedia('(max-width:760px)')
+mobileHeader.addEventListener('change',()=>paint(position))
 function paint(p){
  position=p
  slides.forEach((img,i)=>{
   const d=offset(i-p),a=Math.abs(d)
   img.hidden=a>=1.85
   if(img.hidden)return
+  if(mobileHeader.matches){
+   const depth=Math.min(1,a*a*(3-2*Math.min(a,1)))
+   img.style.transform='translate(-50%,-50%) translate3d('+d*82+'%,0,0) scale('+(1-.48*depth)+')'
+   img.style.opacity=(1-.28*depth)*Math.min(1,(1.85-a)/.85)
+   img.style.zIndex=Math.round(100-a*30)
+   return
+  }
   const angle=d*1.32,depth=(1-Math.cos(angle))/.752
   img.style.transform='translate(-50%,-50%) translate('+Math.sin(angle)*49+'%,'+(-depth*17)+'%) scale('+1/(1+.55*depth)+')'
   img.style.opacity=Math.max(0,1-.32*depth-Math.max(0,a-1)*.7)
   img.style.zIndex=Math.round(100-a*30)
  })
 }
-function showScene(i){
+function showScene(i,velocity=0){
  cancelAnimationFrame(frame)
  current=wrap(i)
  const name=landmarks[current][1]
@@ -86,9 +95,14 @@ function showScene(i){
  ring.setAttribute('aria-label',ring.title)
  $('sceneName').textContent=name
  const from=position,delta=offset(current-from),start=performance.now()
+ const mobile=mobileHeader.matches
+ const duration=mobile?(velocity?300:320+320*Math.min(1,Math.abs(delta))):540
+ // Match the release speed where possible, limiting the slope to avoid overshoot.
+ const slope=delta?Math.max(0,Math.min(3,velocity*duration/delta)):0
  function tick(now){
-  const t=Math.min(1,(now-start)/540)
-  paint(from+delta*(1-(1-t)**3))
+  const t=Math.max(0,Math.min(1,(now-start)/duration))
+  const glide=t*t*(3-2*t)+slope*t*(1-t)**2
+  paint(from+delta*(mobile?glide:1-(1-t)**3))
   if(t<1)frame=requestAnimationFrame(tick)
  }
  if(motion.matches||!delta)paint(current)
@@ -113,21 +127,28 @@ ring.onpointermove=e=>{
  const dx=drag.start-e.clientX
  if(!drag.moved&&Math.abs(dx)<5)return
  drag.moved=true
- const unit=ring.clientWidth*.52
- drag.v=(drag.x-e.clientX)/Math.max(10,e.timeStamp-drag.time)/unit
+ const unit=ring.clientWidth*(mobileHeader.matches ? .41*.82 : .52)
+ const speed=(drag.x-e.clientX)/Math.max(5,e.timeStamp-drag.time)/unit
+ drag.v=mobileHeader.matches ? .6*speed+.4*drag.v : speed
  drag.x=e.clientX
  drag.time=e.timeStamp
  paint(drag.p+dx/unit)
 }
 ring.onpointerup=e=>{
  if(!drag||!e.isPrimary)return
- const {moved,time,v}=drag
+ const {moved,time,v,p}=drag
  drag=null
  const x=(e.clientX-ring.getBoundingClientRect().left)/ring.clientWidth
  const extra=e.timeStamp-time<100?Math.max(-1,Math.min(1,v*115)):0
- if(moved)chooseScene(Math.round(position+extra))
+ if(moved&&mobileHeader.matches){
+  const speed=e.timeStamp-time<80?v:0
+  const start=Math.round(p)
+  const limit=Math.max(1,Math.ceil(Math.abs(position-start)-.1))
+  const target=Math.round(position+Math.max(-.45,Math.min(.45,speed*100)))
+  chooseScene(Math.max(start-limit,Math.min(start+limit,target)),speed)
+ }else if(moved)chooseScene(Math.round(position+extra))
  else if(x<.22||x>.78)chooseScene(current+(x<.5?-1:1))
- else {centerTap=true;scheduleScene()}
+ else {centerTap=true;chooseScene(current)}
 }
 ring.onpointercancel=()=>{drag=null;chooseScene(current)}
 ring.onclick=e=>{if(e.detail===0||centerTap)openPlace();centerTap=false}
@@ -137,8 +158,8 @@ function scheduleScene(){
  const blocked=drag||place.open||paused||!sceneVisible||document.hidden||$('intro').open||$('details').open
  if(!blocked)rotationTimer=setTimeout(()=>chooseScene((current+1)%landmarks.length),7000)
 }
-function chooseScene(i){
- showScene(i)
+function chooseScene(i,velocity){
+ showScene(i,velocity)
  scheduleScene()
 }
 function setPaused(value){
@@ -279,13 +300,13 @@ function landmarkPanel(start,onChange){
  let index=wrap(start)
  function show(delta){
   index=(index+delta+landmarks.length)%landmarks.length
-  if(delta)onChange?.(index)
   const [file,name,town,line]=landmarks[index]
-  image.src=file+'.webp'
+  image.src=onChange?slides[index].src:file+'.webp'
   panel.querySelector('.town span').textContent=town
   panel.querySelector('h2').textContent=name
   panel.querySelector('p').textContent=line
   panel.querySelector('.browse span').textContent=(index+1)+' / '+landmarks.length
+  if(delta)onChange?.(index)
  }
  prev.onclick=()=>show(-1)
  next.onclick=()=>show(1)
@@ -293,7 +314,7 @@ function landmarkPanel(start,onChange){
  return panel
 }
 let stopMotion
-function updatePlace(index){
+function updatePlace(index,opening){
  const [file,name]=landmarks[index]
  const directions=$('visit')
  directions.href=route(file)
@@ -302,48 +323,52 @@ function updatePlace(index){
  directions.setAttribute('aria-label',label+' · '+name)
  stopMotion?.()
  const stage=$('placeArt'),image=stage.querySelector('img'),toggle=$('motionToggle')
- const illustrated=()=>animatePlace(stage,image,file,toggle)
- stopMotion=illustrated()
- const preview=stopMotion
- import('./black-rocks.mjs?v=11').then(({mount})=>{
-  if(!place.open||stopMotion!==preview)return
-  const canvas=document.createElement('canvas')
+ // Keep the carousel frame unchanged until the renderer has drawn at time zero.
+ toggle.hidden=true
+ // Reserve the controls row before measuring the final dialog position.
+ const controls=document.createElement('div')
+ controls.className='modelControls'
+ controls.style.visibility='hidden'
+ controls.innerHTML='<button data-action="spin">↻ &nbsp; Auto-spin</button><button data-action="minus" aria-label="Zoom out">−</button><button data-action="plus" aria-label="Zoom in">+</button><button data-action="home" aria-label="Reset view">⟲</button>'
+ stage.after(controls)
+ let canvas,dispose
+ function cleanup(){
+  canvas?.removeEventListener('webglcontextlost',fallback)
+  dispose?.()
+  canvas?.remove()
+  controls.remove()
+  image.hidden=false
+  toggle.hidden=false
+ }
+ function fallback(){
+  if(!place.open||stopMotion!==cleanup)return
+  cleanup()
+  stopMotion=animatePlace(stage,image,file,toggle)
+ }
+ stopMotion=cleanup
+ Promise.all([import('./black-rocks.mjs?v=12'),opening?.finished]).then(([{mount}])=>{
+  if(!place.open||stopMotion!==cleanup)return
+  canvas=document.createElement('canvas')
   canvas.tabIndex=0
   canvas.className='world'
   canvas.setAttribute('aria-label',name+' in 3D. Drag or use arrow keys to rotate. Pinch or scroll to zoom.')
-  if(!canvas.getContext('webgl2',{alpha:true,antialias:true}))return
-  const controls=document.createElement('div')
-  controls.className='modelControls'
-  controls.innerHTML='<button data-action="spin">Auto-spin</button><button data-action="minus" aria-label="Zoom out">−</button><button data-action="plus" aria-label="Zoom in">+</button><button data-action="home" aria-label="Reset view">⟲</button>'
+  if(!canvas.getContext('webgl2',{alpha:true,antialias:true}))return fallback()
   stage.append(canvas)
-  stage.after(controls)
-  let dispose
-  function cleanup(){
-   canvas.removeEventListener('webglcontextlost',fallback)
-   dispose?.()
-   canvas.remove()
-   controls.remove()
-   image.hidden=false
-  }
-  function fallback(){
-   cleanup()
-   stopMotion=illustrated()
-  }
-  preview()
-  try{
-   dispose=mount(canvas,controls,toggle,file)
-   canvas.addEventListener('webglcontextlost',fallback)
-   image.hidden=true
-   stopMotion=cleanup
-  }catch{fallback()}
- }).catch(()=>{/* The animated illustration remains available offline. */})
+  dispose=mount(canvas,controls,toggle,file)
+  canvas.addEventListener('webglcontextlost',fallback)
+  image.hidden=true
+  controls.style.visibility=''
+  toggle.hidden=false
+ }).catch(fallback)
 }
 function openPlace(){
  if(place.open)return
+ const source=slides[current].getBoundingClientRect()
  showScene(current)
  const panel=landmarkPanel(current,i=>{chooseScene(i);updatePlace(i)})
  const image=panel.querySelector('img')
  const stage=document.createElement('div')
+ image.loading='eager'
  stage.id='placeArt'
  image.replaceWith(stage)
  stage.append(image)
@@ -351,11 +376,30 @@ function openPlace(){
  panel.querySelector('h2').id='placeTitle'
  place.append(panel)
  place.showModal()
- updatePlace(current)
  place.scrollTop=0
+ // The controls and directions affect dialog centering. Measure after layout.
+ let opening
+ if(!motion.matches&&source.width){
+  opening=place.animate([{opacity:0},{opacity:1}],{duration:350,easing:'cubic-bezier(.22,1,.36,1)'})
+ }
+ updatePlace(current,opening)
+ if(opening){
+  stage.animate([{opacity:0},{opacity:1}],{duration:170,easing:"ease-out"})
+  const box=place.getBoundingClientRect(),target=stage.getBoundingClientRect()
+  const scale=Math.min(source.width/slides[current].naturalWidth,source.height/slides[current].naturalHeight)/
+              Math.min(target.width/slides[current].naturalWidth,target.height/slides[current].naturalHeight)
+  const zoom=Number.isFinite(scale)?scale:.45
+  const dx=source.x+source.width/2-box.x-box.width/2-zoom*(target.x+target.width/2-box.x-box.width/2)
+  const dy=source.y+source.height/2-box.y-box.height/2-zoom*(target.y+target.height/2-box.y-box.height/2)
+  opening.effect.setKeyframes([
+   {transform:'translate('+dx+'px,'+dy+'px) scale('+zoom+')',opacity:0},
+   {opacity:1,offset:.55},
+   {transform:'none',opacity:1}
+  ])
+ }
 }
 $('closePlace').onclick=()=>place.close()
-place.onclose=()=>{stopMotion?.();place.querySelector('.detour')?.remove()}
+place.onclose=()=>{place.getAnimations().forEach(a=>a.cancel());stopMotion?.();place.querySelector('.detour')?.remove()}
 place.onclick=e=>{
  if(e.target!==place)return
  const b=place.getBoundingClientRect()

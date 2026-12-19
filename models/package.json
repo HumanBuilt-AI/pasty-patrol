@@ -1,1 +1,14 @@
-{"private":true,"scripts":{"build":"esbuild black-rocks.js --bundle --minify --format=esm --outfile=../public/black-rocks.mjs"},"dependencies":{"three":"0.180.0"},"devDependencies":{"esbuild":"0.25.11"}}
+{
+  "private": true,
+  "scripts": {
+    "build": "esbuild black-rocks.js --bundle --minify --format=esm --outfile=../public/black-rocks.mjs",
+    "previews": "npm run build && node previews.cjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.11",
+    "playwright": "1.62.1"
+  }
+}
