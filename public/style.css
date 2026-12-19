@@ -20,14 +20,10 @@ h1{font:900 clamp(2.7rem,6.32vw,4.7rem)/1.04 Fraunces,Georgia,serif;letter-spaci
 #landmark{width:100%;height:calc(100% - 27px);display:block;border-radius:30px}
 #art{width:100%;height:100%;object-fit:contain;transition:translate .32s}
 .scene-nav{display:flex;align-items:center;justify-content:center;margin-top:-4px;position:relative}
-#scenes{display:flex;min-width:0;flex:1;max-width:288px}
 #rotate{display:grid;place-items:center;width:32px;height:40px;color:var(--soft)}
 #rotate svg{width:15px;height:15px}
 #rotate .play,#rotate.paused .pause{display:none}
 #rotate.paused .play{display:block}
-#scenes button{flex:1;min-width:0;height:40px;display:grid;place-items:center}
-#scenes button:before{content:"";background:#a2b9b2;width:8px;height:8px;border-radius:100%;transition:width .25s}
-#scenes button[aria-pressed=true]:before{background:#265147;width:20px;border-radius:8px}
 .tools,.search,#locate,.controls,.date,.segments,.segments button,.actions,.actions a,.status,.status strong,.menu,.contact a{display:flex;align-items:center}
 .tools{align-self:start;padding:6px 6px 6px 19px;border-radius:100px;gap:6px;background:rgba(255,255,255,.86);border:1px solid white;box-shadow:0 3px 15px #3153480d,0 1px 3px #082d2110}
 .search{flex:1;min-width:0;gap:11px;color:var(--soft)}
@@ -175,9 +171,6 @@ figcaption{margin-top:4px}
  #landmark{height:calc(100% - 20px)}
  .scene-nav{margin-top:-7px}
  #rotate{height:30px;width:28px}
- #scenes button{height:30px;width:28px}
- #scenes button:before{width:6px;height:6px}
- #scenes button[aria-pressed=true]:before{width:14px}
  .tools{grid-column:1/-1;margin-top:16px;padding:4px 4px 4px 14px}
  .search{gap:7px}
  .search svg{width:20px}
@@ -238,7 +231,7 @@ html[data-precip="snow"] #flakes{opacity:.93}
 .night .segments,.night .weather,.night .tools{background:#112c40ce;backdrop-filter:blur(18px);box-shadow:inset 0 0 0 1px #ffffff1a;border-color:transparent}
 .night .segments button,.night .segments button span,.night #open span,.night .weather button,.night .status,.night .status strong,.night .shop svg{color:#dcecf5}
 .night .segments button[aria-pressed=true],.night #close,.night #skip,.night #back{background:#325063}
-.night #locate[aria-pressed=true],.night #scenes button[aria-pressed=true]:before{background:#b7f3de;color:#0c3931}
+.night #locate[aria-pressed=true]{background:#b7f3de;color:#0c3931}
 .night .actions a,.night .today,.night .status .green{color:#8eeac6}
 .night .actions a:hover,.night .weather button:hover{background:#37586d}
 .night .status .green:before{background:#6bdfab}
@@ -342,9 +335,6 @@ html[data-precip="rain"] #flakes{opacity:.85;mask-image:linear-gradient(black 8%
 
 @media(max-width:760px){
  .scene-nav{position:absolute;bottom:-1px;right:0;width:100%}
- #scenes button{height:30px}
- #scenes button:before{width:5px;height:5px}
- #scenes button[aria-pressed=true]:before{width:9px}
  #rotate{width:26px}
 }
 /* Detail sheet. The backdrop softens the directory, the sheet diffuses it further. */
@@ -394,3 +384,13 @@ html:not(.night) #details .status strong:not(.green){color:#50483f}
 .detour .browse{justify-content:center;margin-top:8px;gap:10px}
 .detour button:first-child{margin:0}
 }
+#landmark{position:relative;touch-action:pan-y;cursor:grab;user-select:none;isolation:isolate}
+#landmark:active{cursor:grabbing}
+#landmark img{position:absolute;left:50%;top:56%;width:74%;height:88%;object-fit:contain;user-select:none;-webkit-user-drag:none;translate:none}
+.scene-nav{font-weight:600;color:var(--soft);font-size:14px;gap:4px}
+.night #landmark img:not(#art){filter:brightness(.83) saturate(.85)}
+@media(max-width:760px){
+ #landmark img{width:75%;height:97%;top:54%}
+ .scene-nav{font-size:10px;gap:0;line-height:1.1;text-align:center}
+}
+@media(min-width:761px) and (max-width:1200px){#landmark img{width:69%}}

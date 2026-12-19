@@ -38,28 +38,84 @@ const landmarks=[
 ]
 let current=0,shops=[],point=null,all=false,locationRequest=null,selected=null
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
-function showScene(i){
- current=i
- const [file,name]=landmarks[i]
- $('art').dataset.scene=file
- $('art').src=(file==='rocks'&&document.documentElement.classList.contains('night')?'dusk':file)+'.webp'
- $('art').alt=name
- $('landmark').title=name+' · Show next landmark'
- $('landmark').setAttribute('aria-label', $('landmark').title)
- Array.from($('scenes').children).forEach((button,k)=>button.setAttribute('aria-pressed',String(k===i)))
- if(!motion.matches)$('art').animate([{opacity:.3,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:300})
-}
-landmarks.forEach(([,name],i)=>{
- const b=document.createElement('button')
- b.title=name
- b.setAttribute('aria-label',name)
- b.onclick=()=>chooseScene(i)
- $('scenes').append(b)
+const ring=$('landmark'),n=landmarks.length
+let position=9,frame,drag
+const wrap=x=>((x%n)+n)%n
+const offset=x=>wrap(x+n/2)-n/2
+const slides=landmarks.map(([file,name],i)=>{
+ const img=i===0?$('art'):new Image()
+ img.alt=''
+ img.draggable=false
+ if(i)img.src=file+'.webp'
+ ring.append(img)
+ return img
 })
+function paint(p){
+ position=p
+ slides.forEach((img,i)=>{
+  const d=offset(i-p),a=Math.abs(d)
+  img.hidden=a>=1.85
+  if(img.hidden)return
+  const angle=d*1.32,depth=(1-Math.cos(angle))/.752
+  img.style.transform='translate(-50%,-50%) translate('+Math.sin(angle)*49+'%,'+(-depth*17)+'%) scale('+1/(1+.55*depth)+')'
+  img.style.opacity=Math.max(0,1-.32*depth-Math.max(0,a-1)*.7)
+  img.style.zIndex=Math.round(100-a*30)
+ })
+}
+function showScene(i){
+ cancelAnimationFrame(frame)
+ current=wrap(i)
+ const name=landmarks[current][1]
+ ring.title=name+' · Drag or use arrow keys'
+ ring.setAttribute('aria-label',name+' · Previous or next with arrow keys')
+ $('sceneName').textContent=name.replace(' at Presque Isle','').replace('Bishop Baraga Shrine','Bishop Baraga')
+ const from=position,delta=offset(current-from),start=performance.now()
+ function tick(now){
+  const t=Math.min(1,(now-start)/540)
+  paint(from+delta*(1-(1-t)**3))
+  if(t<1)frame=requestAnimationFrame(tick)
+ }
+ if(motion.matches||!delta)paint(current)
+ else frame=requestAnimationFrame(tick)
+}
+ring.onkeydown=e=>{
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){
+  e.preventDefault()
+  chooseScene(current+(e.key==='ArrowLeft'?-1:1))
+ }
+}
+ring.onpointerdown=e=>{
+ if(!e.isPrimary||e.button)return
+ clearTimeout(rotationTimer)
+ cancelAnimationFrame(frame)
+ ring.setPointerCapture(e.pointerId)
+ drag={start:e.clientX,x:e.clientX,time:e.timeStamp,p:position,v:0,moved:false}
+}
+ring.onpointermove=e=>{
+ if(!drag||!e.isPrimary)return
+ const dx=drag.start-e.clientX
+ if(!drag.moved&&Math.abs(dx)<5)return
+ drag.moved=true
+ const unit=ring.clientWidth*.52
+ drag.v=(drag.x-e.clientX)/Math.max(10,e.timeStamp-drag.time)/unit
+ drag.x=e.clientX
+ drag.time=e.timeStamp
+ paint(drag.p+dx/unit)
+}
+ring.onpointerup=e=>{
+ if(!drag||!e.isPrimary)return
+ const {moved,time,v}=drag
+ drag=null
+ const x=(e.clientX-ring.getBoundingClientRect().left)/ring.clientWidth
+ const extra=e.timeStamp-time<100?Math.max(-1,Math.min(1,v*115)):0
+ chooseScene(moved?Math.round(position+extra):current+(x<.25?-1:1))
+}
+ring.onpointercancel=()=>{drag=null;chooseScene(current)}
+ring.onclick=e=>{if(e.detail===0)chooseScene(current+1)}
 let rotationTimer,paused=motion.matches,sceneVisible=false
 function scheduleScene(){
  clearTimeout(rotationTimer)
- const blocked=paused||!sceneVisible||document.hidden||$('intro').open||$('details').open
+ const blocked=drag||paused||!sceneVisible||document.hidden||$('intro').open||$('details').open
  if(!blocked)rotationTimer=setTimeout(()=>chooseScene((current+1)%landmarks.length),7000)
 }
 function chooseScene(i){
@@ -75,7 +131,7 @@ function setPaused(value){
  scheduleScene()
 }
 $('rotate').onclick=()=>setPaused(!paused)
-$('landmark').onclick=()=>chooseScene((current+1)%landmarks.length)
+
 motion.addEventListener('change',()=>setPaused(motion.matches))
 document.addEventListener('visibilitychange',scheduleScene)
 for(const dialog of document.querySelectorAll('dialog')){
@@ -85,7 +141,7 @@ new IntersectionObserver(([entry])=>{
  sceneVisible=entry.isIntersecting
  scheduleScene()
 }).observe($('scene'))
-showScene(0)
+showScene(9)
 setPaused(paused)
 
 // Running Man. The upper body leads each step. Each boot travels independently
