@@ -162,16 +162,15 @@ figcaption{margin-top:4px}
 @media(max-width:760px){
  main{width:min(92%,580px);padding-top:16px}
  #list{grid-template-columns:1fr;gap:14px}
- header{grid-template-columns:65% 35%;grid-template-rows:auto auto}
- .brand{padding-bottom:0;align-self:center;gap:2px}
- .mascot{width:32%;margin-left:-3%}
- .brand p{font-size:clamp(.78rem,2.5vw,.96rem);line-height:1.25;margin:5px 0 0 2px}
- h1{font-size:clamp(1.55rem,6.7vw,2.6rem)}
- #scene{grid-area:1/2;height:clamp(122px,27vw,164px);margin:0}
- #landmark{height:calc(100% - 20px)}
- .scene-nav{margin-top:-7px}
- #rotate{height:30px;width:28px}
- .tools{grid-column:1/-1;margin-top:16px;padding:4px 4px 4px 14px}
+ header{grid-template-columns:1fr;grid-template-rows:auto auto auto}
+ .brand{justify-content:center;padding-bottom:0;gap:min(3vw,16px)}
+ .brand .mascot{width:min(17vw,90px);margin:0}
+ .brand p{font-size:min(3.65vw,19px);line-height:1.25;margin:1vw 0 0 2px}
+ .brand h1{font-size:min(9vw,48px);line-height:.94}
+ #scene{grid-area:2/1;height:calc(min(28vw,164px) + 34px);margin:7px 0 0}
+ #landmark{height:calc(100% - 34px);overflow:hidden;border-radius:0}
+ #rotate{height:34px;width:34px}
+ .tools{grid-column:1/-1;margin-top:10px;padding:4px 4px 4px 14px}
  .search{gap:7px}
  .search svg{width:20px}
  input{font-size:1rem;letter-spacing:-.02em}
@@ -190,14 +189,10 @@ figcaption{margin-top:4px}
  #wheel span{font-size:.77rem}
 }
 @media(max-width:490px){
- h1{font-size:clamp(1.83rem,8.4vw,2.55rem);line-height:.94;max-width:4em}
- .brand p{font-size:.8rem;max-width:9em}
- .mascot{width:45%}
  .status{gap:5px 9px;font-size:.9rem}
  .actions svg{width:21px;height:21px}
 }
 @media(max-width:370px){
- .brand p{font-size:.75rem}
  .tools{padding-left:10px}
  #locate{padding:0 10px}
  .shop{font-size:1.23rem}
@@ -224,8 +219,6 @@ html[data-precip="snow"] #flakes{opacity:.93}
 .night{color-scheme:dark;--ink:#f5fbff;--soft:#bccfdb;--accent:#95efcf;--mint:#284151;--muted:#253c4a;background:#0d1b29}
 
 .night #sky{opacity:1}
-.night #art{filter:brightness(1.35) drop-shadow(0 9px 16px #0003)}
-.night #art:not([src="dusk.webp"]){filter:brightness(.78) saturate(.8) hue-rotate(9deg)}
 .night h1,.night .stage h2{color:#fff9e5;text-shadow:0 2px 20px #0416234d}
 .night .brand p,.night .date{color:#e3f3f6;text-shadow:0 1px 4px #0e2331}
 .night .segments,.night .weather,.night .tools{background:#112c40ce;backdrop-filter:blur(18px);box-shadow:inset 0 0 0 1px #ffffff1a;border-color:transparent}
@@ -335,7 +328,7 @@ html[data-precip="rain"] #flakes{opacity:.85;mask-image:linear-gradient(black 8%
 
 @media(max-width:760px){
  .scene-nav{position:absolute;bottom:-1px;right:0;width:100%}
- #rotate{width:26px}
+
 }
 /* Detail sheet. The backdrop softens the directory, the sheet diffuses it further. */
 #details::backdrop{background:#12292736;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -388,10 +381,11 @@ html:not(.night) #details .status strong:not(.green){color:#50483f}
 #landmark:active{cursor:grabbing}
 #landmark img{position:absolute;left:50%;top:56%;width:74%;height:88%;object-fit:contain;user-select:none;-webkit-user-drag:none;translate:none}
 .scene-nav{font-weight:600;color:var(--soft);font-size:14px;gap:4px}
-.night #landmark img:not(#art){filter:brightness(.83) saturate(.85)}
+.night #landmark img{filter:brightness(.83) saturate(.85)}
 @media(max-width:760px){
- #landmark img{width:75%;height:97%;top:54%}
- .scene-nav{font-size:10px;gap:0;line-height:1.1;text-align:center}
+ #landmark:hover img{translate:none}
+ #landmark img{width:41%;height:100%;top:50%}
+ .scene-nav{font-size:13px;gap:0;line-height:1.1;text-align:center}
 }
 @media(min-width:761px) and (max-width:1200px){#landmark img{width:69%}}
 
@@ -408,7 +402,7 @@ html:not(.night) #details .status strong:not(.green){color:#50483f}
  #sceneName{line-height:1.12;text-align:center;text-wrap:balance}
  #place .detour{gap:16px}
 }
-#placeArt img{width:100%;height:100%}
+#placeArt img{width:100%;height:100%;filter:none}
 #placeArt canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
 #motionToggle{position:absolute;top:7px;left:15px;min-height:44px;font-size:.81rem;color:var(--accent);z-index:1;padding:0 8px}
 #visit{display:inline-flex;gap:8px;align-items:center;justify-content:center;background:#075c50;color:white;min-height:46px;padding:9px 20px;border-radius:24px;margin-top:16px;text-decoration:none;font-size:.95rem;font-weight:600}
@@ -421,6 +415,7 @@ html:not(.night) #details .status strong:not(.green){color:#50483f}
 #place .modelControls button{margin:0;rotate:none;justify-content:center;font-size:21px;border-radius:24px}
 #place .modelControls button:first-child{font-size:14px;padding:8px 15px;background:var(--accent);color:#fff}
 .night #place .modelControls button:first-child{color:#123632}
+
 
 html[data-precip="ice"] #flakes{opacity:.96}
 html:not(.night):is([data-precip="snow"],[data-precip="ice"]) #atmosphere:after{

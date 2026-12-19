@@ -2,6 +2,8 @@ import {build} from './landmarks.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+// A preview with this aspect ratio fits exactly like the camera at zoom 1.
+export const frameWidth=13.04,frameHeight=11.1
 export function mount(canvas,controls,toggle,file="presque"){
 const $=id=>controls.querySelector('[data-action="'+id+'"]')
 const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
@@ -163,17 +165,18 @@ for(let j=0;j<3;j++){
  build(file,{T,add,box,cone,lump,batch,rock,pine,maple,rnd,range,pick,scene,updates})
  batch()
 }
+const size=new T.Vector2()
 function resize(){
  const w=canvas.clientWidth,h=canvas.clientHeight
- if(!w||!h)return
+ // Reassigning canvas dimensions clears the frame, even for an unchanged size.
+ if(!w||!h||w===size.x&&h===size.y)return
+ size.set(w,h)
  renderer.setSize(w,h,false)
- const half=Math.max(5.55,6.52*h/w)
+ const half=Math.max(frameHeight,frameWidth*h/w)/2
  Object.assign(camera,{left:-half*w/h,right:half*w/h,top:half,bottom:-half})
  camera.updateProjectionMatrix()
+ draw(0)
 }
-const observer=new ResizeObserver(resize)
-observer.observe(canvas)
-resize()
 function spin(on){
  ctrl.autoRotate=on
  ctrl.autoRotateSpeed=1.45
@@ -200,7 +203,7 @@ canvas.onkeydown=e=>{
  camera.position.setFromSpherical(v).add(ctrl.target)
  ctrl.update()
 }
-let last=0,t=0
+let last,t=0
 const reduce=matchMedia('(prefers-reduced-motion:reduce)')
 let playing=toggle.dataset.playing==null?!reduce.matches:toggle.dataset.playing==='true'
 function play(on){
@@ -213,10 +216,7 @@ play(playing)
 toggle.onclick=()=>play(!playing)
 function preference(){play(!reduce.matches)}
 reduce.addEventListener('change',preference)
-renderer.setAnimationLoop(now=>{
- const dt=Math.min((now-last)/1000,.05)
- last=now
- if(playing)t+=dt
+function draw(dt){
  ctrl.update(dt)
  for(const [l,x,i] of ripples){
  l.position.x=x+.07*Math.sin(t*1.2+i)
@@ -230,6 +230,16 @@ renderer.setAnimationLoop(now=>{
  })
  for(const update of updates)update(t)
  renderer.render(scene,camera)
+}
+// Mount returns with the same frame the preview exporter captures.
+resize()
+const observer=new ResizeObserver(resize)
+observer.observe(canvas)
+renderer.setAnimationLoop(now=>{
+ const dt=last==null?0:Math.min((now-last)/1000,.05)
+ last=now
+ if(playing)t+=dt
+ draw(dt)
 })
 return ()=>{
  renderer.setAnimationLoop(null)

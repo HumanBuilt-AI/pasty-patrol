@@ -1,7 +1,7 @@
 import {sunlight,marquette,nearest,conditions} from './conditions.mjs'
 const root=document.documentElement
 const get=id=>document.getElementById(id)
-const theme=get('theme'),snow=get('snow'),art=get('art')
+const theme=get('theme'),snow=get('snow')
 const sky=get('aurora'),flakes=get('flakes')
 const light=sky.getContext('2d'),air=flakes.getContext('2d')
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -140,7 +140,6 @@ function setNight(on){
  theme.title=on?'Switch to day':'Switch to night'
  theme.setAttribute('aria-label',theme.title)
  document.querySelector('meta[name="theme-color"]').content=on?'#081629':'#e4f2ee'
- if(!art.dataset.scene||art.dataset.scene==='rocks')art.src=on?'dusk.webp':'rocks.webp'
  if(on)curtains(performance.now()/1000)
  keepGoing()
 }
