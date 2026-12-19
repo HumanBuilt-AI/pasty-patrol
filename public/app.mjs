@@ -1,3 +1,4 @@
+import {animatePlace} from './landmark-motion.mjs'
 import {setSkyLocation} from './sky.mjs'
 import {days,results,status,localTime,displayHours,clock,miles} from './finder.mjs'
 const $=id=>document.getElementById(id)
@@ -23,23 +24,38 @@ const address=s=>s.street+', '+s.city+', MI'
 const tel=s=>'tel:+1'+s.phone
 const apple=/iPad|iPhone|Macintosh/.test(navigator.userAgent)
 const map=s=>(apple?'https://maps.apple.com/?q=':'https://www.google.com/maps/search/?api=1&query=')+encodeURIComponent(address(s))
+const destinations={
+ rocks:'Miners Castle Overlook, Miners Castle Road, Munising, MI',
+ snow:'Keweenaw Snow Gauge, US-41, Mohawk, MI',
+ bridge:'Bridge View Park, St Ignace, MI',
+ quincy:'49750 US-41, Hancock, MI 49930',
+ eagle:'Eagle River Public Beach, Eagle River, Keweenaw County, MI',
+ jampot:'6500 State Highway M26, Eagle Harbor, MI 49950',
+ falls:'Upper Tahquamenon Falls Parking Lot, Paradise, MI',
+ presque:'Black Rocks, Presque Isle Park, Peter White Drive, Marquette, MI',
+ bohemia:'6532 Lac La Belle Road, Mohawk, MI 49950',
+ baraga:"17570 US-41, L'Anse, MI 49946",
+ sunset:'Sunset Point, Presque Isle Park, Peter White Drive, Marquette, MI'
+}
+const route=file=>(apple?'https://maps.apple.com/?dirflg=d&daddr=':'https://www.google.com/maps/dir/?api=1&destination=')+encodeURIComponent(destinations[file])
 const landmarks=[
  ['rocks','Pictured Rocks','Munising','Iron and copper leave streaks of orange and green on the sandstone.'],
  ['snow','Keweenaw Snow Gauge','North of Mohawk','That giant thermometer on US-41 measures snow in feet, not degrees.'],
  ['bridge','Mackinac Bridge','St. Ignace','The Mighty Mac connects St. Ignace to Mackinaw City across the Straits.'],
  ['quincy','Quincy Mine','Hancock','A giant steam hoist once hauled copper ore up from deep beneath Hancock.'],
- ['eagle','Eagle River Lighthouse','Eagle River','Look for the lantern room tucked right into the roof of the keeper’s house.'],
+ ['eagle','Eagle River Lighthouse','Eagle River','Look for the lantern room tucked into the roof. The lighthouse is a private home, so enjoy the view from the public beach.'],
  ['jampot','The Jampot','Near Eagle River','The monks make wild berry preserves just down the road from Jacobs Falls.'],
  ['falls','Tahquamenon Falls','Paradise','That root beer color comes from tannins in the swamps upstream.'],
  ['presque','Presque Isle Park','Marquette','The Black Rocks at the edge of Lake Superior are 1.7 billion years old.'],
  ['bohemia','Mount Bohemia','Lac La Belle','Lake Superior supplies the powder. The skiers make the first tracks.'],
- ['baraga','Bishop Baraga Shrine','Between Baraga and L’Anse','Those snowshoes above Keweenaw Bay are 26 feet long.'],
+ ['baraga','Bishop Baraga Shrine','Between Baraga and L’Anse','Bishop Baraga looks out over Keweenaw Bay from Red Rocks Bluff. The snowshoes in his hand are 26 feet long.'],
  ['sunset','Sunset Point at Presque Isle','Marquette','Grab a seat on the west side of the park and watch the sun slip behind Lake Superior.']
 ]
 let current=0,shops=[],point=null,all=false,locationRequest=null,selected=null
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
+const place=$('place')
 const ring=$('landmark'),n=landmarks.length
-let position=9,frame,drag
+let position=9,frame,drag,centerTap=false
 const wrap=x=>((x%n)+n)%n
 const offset=x=>wrap(x+n/2)-n/2
 const slides=landmarks.map(([file,name],i)=>{
@@ -66,9 +82,9 @@ function showScene(i){
  cancelAnimationFrame(frame)
  current=wrap(i)
  const name=landmarks[current][1]
- ring.title=name+' · Drag or use arrow keys'
- ring.setAttribute('aria-label',name+' · Previous or next with arrow keys')
- $('sceneName').textContent=name.replace(' at Presque Isle','').replace('Bishop Baraga Shrine','Bishop Baraga')
+ ring.title='Enlarge '+name+' · Drag or use arrow keys'
+ ring.setAttribute('aria-label',ring.title)
+ $('sceneName').textContent=name
  const from=position,delta=offset(current-from),start=performance.now()
  function tick(now){
   const t=Math.min(1,(now-start)/540)
@@ -88,6 +104,7 @@ ring.onpointerdown=e=>{
  if(!e.isPrimary||e.button)return
  clearTimeout(rotationTimer)
  cancelAnimationFrame(frame)
+ centerTap=false
  ring.setPointerCapture(e.pointerId)
  drag={start:e.clientX,x:e.clientX,time:e.timeStamp,p:position,v:0,moved:false}
 }
@@ -108,14 +125,16 @@ ring.onpointerup=e=>{
  drag=null
  const x=(e.clientX-ring.getBoundingClientRect().left)/ring.clientWidth
  const extra=e.timeStamp-time<100?Math.max(-1,Math.min(1,v*115)):0
- chooseScene(moved?Math.round(position+extra):current+(x<.25?-1:1))
+ if(moved)chooseScene(Math.round(position+extra))
+ else if(x<.22||x>.78)chooseScene(current+(x<.5?-1:1))
+ else {centerTap=true;scheduleScene()}
 }
 ring.onpointercancel=()=>{drag=null;chooseScene(current)}
-ring.onclick=e=>{if(e.detail===0)chooseScene(current+1)}
+ring.onclick=e=>{if(e.detail===0||centerTap)openPlace();centerTap=false}
 let rotationTimer,paused=motion.matches,sceneVisible=false
 function scheduleScene(){
  clearTimeout(rotationTimer)
- const blocked=drag||paused||!sceneVisible||document.hidden||$('intro').open||$('details').open
+ const blocked=drag||place.open||paused||!sceneVisible||document.hidden||$('intro').open||$('details').open
  if(!blocked)rotationTimer=setTimeout(()=>chooseScene((current+1)%landmarks.length),7000)
 }
 function chooseScene(i){
@@ -243,6 +262,10 @@ function card(row) {
 const detours=[]
 function detour(slot){
  if(detours[slot])return detours[slot]
+ const start=landmarks.findIndex(([file])=>file==='falls')+slot
+ return detours[slot]=landmarkPanel(start)
+}
+function landmarkPanel(start,onChange){
  const panel=document.createElement('section')
  panel.className='detour'
  panel.setAttribute('aria-label','U.P. landmarks')
@@ -253,9 +276,10 @@ function detour(slot){
   '<span></span><button type="button" aria-label="Next landmark">'+arrow+'</button></div></div>'
  const image=panel.querySelector('img')
  const [prev,next]=panel.querySelectorAll('button')
- let index=(landmarks.findIndex(([file])=>file==='falls')+slot)%landmarks.length
+ let index=wrap(start)
  function show(delta){
   index=(index+delta+landmarks.length)%landmarks.length
+  if(delta)onChange?.(index)
   const [file,name,town,line]=landmarks[index]
   image.src=file+'.webp'
   panel.querySelector('.town span').textContent=town
@@ -266,8 +290,83 @@ function detour(slot){
  prev.onclick=()=>show(-1)
  next.onclick=()=>show(1)
  show(0)
- detours[slot]=panel
  return panel
+}
+let stopMotion
+function updatePlace(index){
+ const [file,name]=landmarks[index]
+ const directions=$('visit')
+ directions.href=route(file)
+ const label={eagle:'Directions to the public beach',rocks:'Directions to Miners Castle',bridge:'Directions to Bridge View Park',falls:'Directions to Upper Falls'}[file]||'Get directions'
+ directions.innerHTML=icon('location')+label
+ directions.setAttribute('aria-label',label+' · '+name)
+ stopMotion?.()
+ const stage=$('placeArt'),image=stage.querySelector('img'),toggle=$('motionToggle')
+ const illustrated=()=>animatePlace(stage,image,file,toggle)
+ stopMotion=illustrated()
+ if(file!=='presque')return
+ const preview=stopMotion
+ import('./black-rocks.mjs').then(({mount})=>{
+  if(!place.open||stopMotion!==preview)return
+  const canvas=document.createElement('canvas')
+  canvas.tabIndex=0
+  canvas.className='world'
+  canvas.setAttribute('aria-label','Black Rocks in 3D. Drag or use arrow keys to rotate. Pinch or scroll to zoom.')
+  if(!canvas.getContext('webgl2',{alpha:true,antialias:true}))return
+  const controls=document.createElement('div')
+  controls.className='modelControls'
+  controls.innerHTML='<button data-action="spin">Auto-spin</button><button data-action="minus" aria-label="Zoom out">−</button><button data-action="plus" aria-label="Zoom in">+</button><button data-action="home" aria-label="Reset view">⟲</button>'
+  stage.append(canvas)
+  stage.after(controls)
+  let dispose
+  function cleanup(){
+   canvas.removeEventListener('webglcontextlost',fallback)
+   dispose?.()
+   canvas.remove()
+   controls.remove()
+   image.hidden=false
+  }
+  function fallback(){
+   cleanup()
+   stopMotion=illustrated()
+  }
+  preview()
+  try{
+   dispose=mount(canvas,controls,toggle)
+   canvas.addEventListener('webglcontextlost',fallback)
+   image.hidden=true
+   stopMotion=cleanup
+  }catch{fallback()}
+ }).catch(()=>{/* The animated illustration remains available offline. */})
+}
+function openPlace(){
+ if(place.open)return
+ showScene(current)
+ const panel=landmarkPanel(current,i=>{chooseScene(i);updatePlace(i)})
+ const image=panel.querySelector('img')
+ const stage=document.createElement('div')
+ stage.id='placeArt'
+ image.replaceWith(stage)
+ stage.append(image)
+ panel.querySelector('p').parentElement.insertAdjacentHTML('afterend','<a id="visit" target="_blank" rel="noopener noreferrer"></a>')
+ panel.querySelector('h2').id='placeTitle'
+ place.append(panel)
+ place.showModal()
+ updatePlace(current)
+ place.scrollTop=0
+}
+$('closePlace').onclick=()=>place.close()
+place.onclose=()=>{stopMotion?.();place.querySelector('.detour')?.remove()}
+place.onclick=e=>{
+ if(e.target!==place)return
+ const b=place.getBoundingClientRect()
+ if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)place.close()
+}
+place.onkeydown=e=>{
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+  e.preventDefault()
+  place.querySelectorAll('.browse button')[e.key==='ArrowLeft'?0:1].click()
+ }
 }
 function insertDetours(list){
  const cards=list.querySelectorAll('article')
