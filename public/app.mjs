@@ -66,6 +66,8 @@ const slides=landmarks.map(([file,name],i)=>{
  ring.append(img)
  return img
 })
+const loadViewer=()=>import('./black-rocks.mjs?v=13')
+const dwell=11500
 const mobileHeader=matchMedia('(max-width:760px)')
 mobileHeader.addEventListener('change',()=>paint(position))
 function paint(p){
@@ -76,7 +78,7 @@ function paint(p){
   if(img.hidden)return
   if(mobileHeader.matches){
    const depth=Math.min(1,a*a*(3-2*Math.min(a,1)))
-   img.style.transform='translate(-50%,-50%) translate3d('+d*82+'%,0,0) scale('+(1-.48*depth)+')'
+   img.style.transform='translate(-50%,-50%) translate3d('+d*70+'%,0,0) scale('+(1-.53*depth)+')'
    img.style.opacity=(1-.28*depth)*Math.min(1,(1.85-a)/.85)
    img.style.zIndex=Math.round(100-a*30)
    return
@@ -86,6 +88,7 @@ function paint(p){
   img.style.opacity=Math.max(0,1-.32*depth-Math.max(0,a-1)*.7)
   img.style.zIndex=Math.round(100-a*30)
  })
+ positionPreview()
 }
 function showScene(i,velocity=0){
  cancelAnimationFrame(frame)
@@ -117,6 +120,7 @@ ring.onkeydown=e=>{
 ring.onpointerdown=e=>{
  if(!e.isPrimary||e.button)return
  clearTimeout(rotationTimer)
+ stopPreview()
  cancelAnimationFrame(frame)
  centerTap=false
  ring.setPointerCapture(e.pointerId)
@@ -127,7 +131,7 @@ ring.onpointermove=e=>{
  const dx=drag.start-e.clientX
  if(!drag.moved&&Math.abs(dx)<5)return
  drag.moved=true
- const unit=ring.clientWidth*(mobileHeader.matches ? .41*.82 : .52)
+ const unit=ring.clientWidth*(mobileHeader.matches ? .48*.70 : .52)
  const speed=(drag.x-e.clientX)/Math.max(5,e.timeStamp-drag.time)/unit
  drag.v=mobileHeader.matches ? .6*speed+.4*drag.v : speed
  drag.x=e.clientX
@@ -153,10 +157,93 @@ ring.onpointerup=e=>{
 ring.onpointercancel=()=>{drag=null;chooseScene(current)}
 ring.onclick=e=>{if(e.detail===0||centerTap)openPlace();centerTap=false}
 let rotationTimer,paused=motion.matches,sceneVisible=false
+// A single low-resolution canvas follows the active slide, including during a drag.
+let preview,previewFrame,previewIndex,elapsed=0,pose,previewFailed=false,previewRequest=0
+const canvas=document.createElement('canvas')
+canvas.setAttribute('aria-hidden','true')
+canvas.hidden=true
+ring.append(canvas)
+function stopPreview(){
+ ++previewRequest
+ cancelAnimationFrame(previewFrame)
+}
+function hidePreview(){
+ if(previewIndex!=null)slides[previewIndex].style.visibility=''
+ canvas.hidden=true
+ previewIndex=undefined
+ elapsed=0
+ pose=null
+}
+function fallbackPreview(){
+ stopPreview()
+ hidePreview()
+ previewFailed=true
+ preview?.dispose()
+ preview=null
+}
+canvas.addEventListener('webglcontextlost',fallbackPreview,{once:true})
+function positionPreview(){
+ if(previewIndex==null)return
+ const img=slides[previewIndex]
+ const distance=Math.abs(offset(previewIndex-position))
+ if(distance>=1)return hidePreview()
+ canvas.style.cssText=img.style.cssText
+ canvas.style.visibility='visible'
+ // Settle back to the still's angle while gliding to the side.
+ if(distance>0)drawPreview(1-distance)
+}
+function drawPreview(weight=1){
+ const phase=elapsed/11000
+ const yaw=-.42*Math.sin(Math.PI*phase)**2*weight
+ pose={yaw,t:elapsed/1000}
+ try{
+  preview.draw(landmarks[previewIndex][0],pose.yaw,pose.t)
+  return true
+ }catch{fallbackPreview();return false}
+}
+async function startPreview(){
+ const id=previewRequest
+ if(previewFailed||motion.matches)return
+ try{
+  if(!preview){
+   const module=await loadViewer()
+   if(id!==previewRequest||blocked())return
+   if(!canvas.getContext('webgl2',{alpha:true,antialias:true}))return fallbackPreview()
+   preview=module.createPreview(canvas)
+  }
+  let last
+  function tick(now){
+   if(id!==previewRequest||blocked())return
+   if(Math.abs(offset(position-current))<.0001){
+    if(previewIndex!==current){
+     hidePreview()
+     previewIndex=current
+     positionPreview()
+    }
+    if(last==null||now-last>=31){
+     if(last!=null)elapsed+=Math.min(100,now-last)
+     last=now
+     if(!drawPreview())return
+     slides[current].style.visibility='hidden'
+     canvas.hidden=false
+    }
+   }
+   previewFrame=requestAnimationFrame(tick)
+  }
+  previewFrame=requestAnimationFrame(tick)
+ }catch{fallbackPreview()}
+}
+function blocked(){
+ return drag||place.open||paused||!sceneVisible||document.hidden||$('intro').open||$('details').open
+}
 function scheduleScene(){
  clearTimeout(rotationTimer)
- const blocked=drag||place.open||paused||!sceneVisible||document.hidden||$('intro').open||$('details').open
- if(!blocked)rotationTimer=setTimeout(()=>chooseScene((current+1)%landmarks.length),7000)
+ stopPreview()
+ if(motion.matches)hidePreview()
+ if(!blocked()){
+  rotationTimer=setTimeout(()=>chooseScene(current+1),dwell)
+  startPreview()
+ }
 }
 function chooseScene(i,velocity){
  showScene(i,velocity)
@@ -172,7 +259,11 @@ function setPaused(value){
 }
 $('rotate').onclick=()=>setPaused(!paused)
 
-motion.addEventListener('change',()=>setPaused(motion.matches))
+motion.addEventListener('change',()=>{
+ delete $('motionToggle').dataset.playing
+ delete $('motionToggle').dataset.spin
+ setPaused(motion.matches)
+})
 document.addEventListener('visibilitychange',scheduleScene)
 for(const dialog of document.querySelectorAll('dialog')){
  new MutationObserver(scheduleScene).observe(dialog,{attributes:true,attributeFilter:['open']})
@@ -314,7 +405,7 @@ function landmarkPanel(start,onChange){
  return panel
 }
 let stopMotion
-function updatePlace(index,opening){
+function updatePlace(index,opening,initialPose){
  const [file,name]=landmarks[index]
  const directions=$('visit')
  directions.href=route(file)
@@ -346,7 +437,7 @@ function updatePlace(index,opening){
   stopMotion=animatePlace(stage,image,file,toggle)
  }
  stopMotion=cleanup
- Promise.all([import('./black-rocks.mjs?v=12'),opening?.finished]).then(([{mount}])=>{
+ Promise.all([loadViewer(),opening?.finished]).then(([{mount}])=>{
   if(!place.open||stopMotion!==cleanup)return
   canvas=document.createElement('canvas')
   canvas.tabIndex=0
@@ -354,7 +445,7 @@ function updatePlace(index,opening){
   canvas.setAttribute('aria-label',name+' in 3D. Drag or use arrow keys to rotate. Pinch or scroll to zoom.')
   if(!canvas.getContext('webgl2',{alpha:true,antialias:true}))return fallback()
   stage.append(canvas)
-  dispose=mount(canvas,controls,toggle,file)
+  dispose=mount(canvas,controls,toggle,file,initialPose)
   canvas.addEventListener('webglcontextlost',fallback)
   image.hidden=true
   controls.style.visibility=''
@@ -368,6 +459,15 @@ function openPlace(){
  const panel=landmarkPanel(current,i=>{chooseScene(i);updatePlace(i)})
  const image=panel.querySelector('img')
  const stage=document.createElement('div')
+ // Carry both the camera angle and the animated details through the enlargement.
+ let initialPose
+ if(previewIndex===current&&pose&&!canvas.hidden){
+  try{
+   preview.draw(landmarks[current][0],pose.yaw,pose.t)
+   image.src=canvas.toDataURL()
+   initialPose=pose
+  }catch{fallbackPreview()}
+ }
  image.loading='eager'
  stage.id='placeArt'
  image.replaceWith(stage)
@@ -382,7 +482,7 @@ function openPlace(){
  if(!motion.matches&&source.width){
   opening=place.animate([{opacity:0},{opacity:1}],{duration:350,easing:'cubic-bezier(.22,1,.36,1)'})
  }
- updatePlace(current,opening)
+ updatePlace(current,opening,initialPose)
  if(opening){
   stage.animate([{opacity:0},{opacity:1}],{duration:170,easing:"ease-out"})
   const box=place.getBoundingClientRect(),target=stage.getBoundingClientRect()
