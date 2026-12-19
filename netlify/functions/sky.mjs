@@ -16,19 +16,32 @@ async function read(url){
  if(!response.ok)throw Error('Upstream status '+response.status)
  return response.json()
 }
+// Both feeds include the original METAR. Wind is measured in knots.
+function windReport(r){
+ const match=(r.rawOb||'').split(' RMK')[0].match(/\b(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?KT\b/)
+ const direction=match?Number(match[1]):r.wdir
+ const speed=match?Number(match[2]):r.wspd
+ const gust=match?Number(match[3]):r.wgst
+ return {direction:Number.isFinite(direction)?direction:null,
+  speed:Number.isFinite(speed)?speed:null,gust:Number.isFinite(gust)?gust:null}
+}
 function reports(rows){
  return rows.filter(r=>Object.hasOwn(stations,r.icaoId)&&Number.isFinite(r.lat)&&Number.isFinite(r.lon)&&
   Number.isFinite(r.obsTime)&&(r.cover||r.wxString)).map(r=>{
    const codes=(r.wxString||'').split(/\s+/).filter(code=>!code.startsWith('VC'))
    const snow=codes.find(code=>/SN|SG|PL|GS/.test(code))
    const rain=codes.find(code=>/RA|DZ|GR/.test(code))
-   const event=snow||rain
+   const ice=codes.find(code=>/FZ(RA|DZ)/.test(code))
+   const event=ice||snow||rain
+   const wind=windReport(r)
    const fog=codes.some(c=>/FG|BR/.test(c))
    const cover={CLR:0,SKC:0,FEW:.2,SCT:.45,BKN:.8,OVC:1,VV:1}[r.cover]??.5
    return {
     station:stations[r.icaoId],lat:r.lat,lng:r.lon,observed:r.obsTime*1000,
     tempF:Number.isFinite(r.temp)?Math.round(r.temp*1.8+32):null,
-    kind:snow?'snow':rain?'rain':'dry',
+    ...wind,showers:!!snow?.includes('SH'),
+    blowing:codes.some(c=>c.includes('BLSN')),
+    kind:ice?'ice':snow?'snow':rain?'rain':'dry',
     strength:!event?0:event.startsWith('+')?3:event.startsWith('-')||event.includes('DZ')?1:2,
     cover:Math.max(cover,fog ? .86 : 0,event ? .65 : 0),fog
    }
@@ -55,7 +68,7 @@ async function bulletin(icaoId){
  // METAR temperatures precede the dew point. M means below zero.
  const pair=items.find(code=>/^M?\d{2}\/(?:M?\d{2}|\/\/)?$/.test(code))
  const temp=pair?Number(pair.split('/')[0].replace('M','-')):null
- return {icaoId,lat,lon,obsTime,cover,wxString,temp}
+ return {rawOb:line,icaoId,lat,lon,obsTime,cover,wxString,temp}
 }
 async function observations(){
  let rows=[]

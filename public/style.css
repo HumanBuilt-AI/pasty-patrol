@@ -292,10 +292,10 @@ svg.mascot{height:auto;aspect-ratio:220/213;stroke:none;stroke-width:1;stroke-li
  }
  /* The horizon changes with solar elevation, independently of local cloud cover. */
 #atmosphere,#twilight,#overcast{position:absolute;inset:0 0 auto;pointer-events:none;height:570px}
-#atmosphere{z-index:-1;background:linear-gradient(160deg,#c4e6f8,#e1f2f3 45%,#fffaef);mask-image:linear-gradient(black 36%,transparent);}
+#atmosphere{z-index:-1;background:linear-gradient(160deg,#93c5e4,#d6eaf1 45%,#fffaef);mask-image:linear-gradient(black 36%,transparent);}
 #twilight{background:radial-gradient(ellipse at 76% 42%,#ffeab3,transparent 47%),linear-gradient(#b4c1e1,#ffbc99 47%,#fff2ce);opacity:var(--glow,0)}
 .dawn #twilight{background:radial-gradient(ellipse at 25% 43%,#ffedce,transparent 44%),linear-gradient(#c2c0ea,#ffc3b6 48%,#fff3cf)}
-#overcast{background:radial-gradient(ellipse at 65% 0,#bacbd7,transparent 55%),linear-gradient(#d2dee3,#e4ecee 65%);opacity:var(--cover,0)}
+#overcast{background:radial-gradient(ellipse at 65% 0,#8fa9bf,transparent 65%),linear-gradient(#a5baca,#e4ecee 65%);opacity:var(--cover,0)}
 .night #atmosphere{mask-image:linear-gradient(black 57%,transparent)}
 #twilight,#overcast{transition:opacity 1.7s}
 .weather{flex:none}
@@ -421,3 +421,14 @@ html:not(.night) #details .status strong:not(.green){color:#50483f}
 #place .modelControls button{margin:0;rotate:none;justify-content:center;font-size:21px;border-radius:24px}
 #place .modelControls button:first-child{font-size:14px;padding:8px 15px;background:var(--accent);color:#fff}
 .night #place .modelControls button:first-child{color:#123632}
+
+html[data-precip="ice"] #flakes{opacity:.96}
+html:not(.night):is([data-precip="snow"],[data-precip="ice"]) #atmosphere:after{
+ content:"";position:absolute;inset:0;background:linear-gradient(165deg,#577b9b66,#718fa62b 36%,transparent 62%)
+}
+html:not(.night):is([data-precip="snow"],[data-precip="ice"]) :is(.brand p,.scene-nav,.date){color:#102e34}
+html:not(.night)[data-precip="snow"] #flakes{mask-image:linear-gradient(black 21%,#0008 36%,#0003 55%)}
+html[data-precip="snow"] .brand h1{text-shadow:0 calc(-1 * var(--snow-depth,0px)) 0 #fff}
+html[data-precip="snow"] #landmark img{filter:drop-shadow(0 calc(-1 * var(--snow-depth,0px)) 0 #f4fcff)}
+html.night[data-precip="snow"] #landmark img{filter:brightness(.85) saturate(.85) drop-shadow(0 calc(-1 * var(--snow-depth,0px)) 0 #eaf7ff)}
+.blowing #landmark{opacity:.76}
