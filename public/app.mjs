@@ -304,14 +304,13 @@ function updatePlace(index){
  const stage=$('placeArt'),image=stage.querySelector('img'),toggle=$('motionToggle')
  const illustrated=()=>animatePlace(stage,image,file,toggle)
  stopMotion=illustrated()
- if(file!=='presque')return
  const preview=stopMotion
- import('./black-rocks.mjs').then(({mount})=>{
+ import('./black-rocks.mjs?v=11').then(({mount})=>{
   if(!place.open||stopMotion!==preview)return
   const canvas=document.createElement('canvas')
   canvas.tabIndex=0
   canvas.className='world'
-  canvas.setAttribute('aria-label','Black Rocks in 3D. Drag or use arrow keys to rotate. Pinch or scroll to zoom.')
+  canvas.setAttribute('aria-label',name+' in 3D. Drag or use arrow keys to rotate. Pinch or scroll to zoom.')
   if(!canvas.getContext('webgl2',{alpha:true,antialias:true}))return
   const controls=document.createElement('div')
   controls.className='modelControls'
@@ -332,7 +331,7 @@ function updatePlace(index){
   }
   preview()
   try{
-   dispose=mount(canvas,controls,toggle)
+   dispose=mount(canvas,controls,toggle,file)
    canvas.addEventListener('webglcontextlost',fallback)
    image.hidden=true
    stopMotion=cleanup

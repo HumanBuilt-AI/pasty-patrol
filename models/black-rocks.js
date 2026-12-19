@@ -1,7 +1,8 @@
+import {build} from './landmarks.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
-export function mount(canvas,controls,toggle){
+export function mount(canvas,controls,toggle,file="presque"){
 const $=id=>controls.querySelector('[data-action="'+id+'"]')
 const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
 renderer.setPixelRatio(Math.min(2,devicePixelRatio))
@@ -39,6 +40,7 @@ function add(g,c,x,y,z,rot=0){
  if(g.index)g=g.toNonIndexed()
  const pos=g.getAttribute('position')
  for(const k of Object.keys(g.attributes))if(k!=='position')g.deleteAttribute(k)
+ if(!pos.array.every(Number.isFinite))throw Error('Invalid geometry for '+file)
  const color=new T.Color(c),arr=new Float32Array(pos.count*3)
  for(let i=0;i<pos.count;i++)color.toArray(arr,i*3)
  g.setAttribute('color',new T.BufferAttribute(arr,3))
@@ -46,6 +48,7 @@ function add(g,c,x,y,z,rot=0){
  parts.push(g)
 }
 function batch(){
+ if(!parts.length)return
  const geo=mergeGeometries(parts)
  geo.computeVertexNormals()
  const mesh=new T.Mesh(geo,mat)
@@ -57,8 +60,6 @@ function batch(){
 const box=(x,y,z,w,h,d,c,r)=>add(new T.BoxGeometry(w,h,d),c,x,y,z,r)
 const cone=(x,y,z,a,b,h,n,c,r)=>add(new T.CylinderGeometry(a,b,h,n),c,x,y,z,r)
 const lump=(x,y,z,w,h,d,c,detail=0)=>add(new T.DodecahedronGeometry(1,detail).rotateX(range(-.42,.42)).scale(w,h,d),c,x,y,z,rnd()*6)
-box(0,-.375,0,10,.75,7,'#197f99')
-box(0,.002,0,9.998,.012,6.998,'#2196ac')
 const basalt=['#453e3b','#514744','#343640','#403c3c','#30343c','#484442','#31323a','#38373c']
 function rock(x,z,w,d,h,c=pick(basalt)){
  const n=pick([5,6,7]),g=new T.CylinderGeometry(.92,1,h+.08,n),p=g.attributes.position
@@ -66,6 +67,36 @@ function rock(x,z,w,d,h,c=pick(basalt)){
  for(let i=0;i<p.count;i++)if(p.getY(i)>0)p.setY(i,p.getY(i)+p.getX(i)*slope*w+p.getZ(i)*tilt*d)
  add(g.rotateY(rnd()*3).scale(w,1,d),c,x,h/2-.035,z)
 }
+const bark='#503321'
+function pine(x,z,h,y=2.22){
+ const w=h*range(.24,.294),phase=rnd()*3
+ cone(x,y+.02,z,.068,.1,1.19,6,bark)
+ const col=new T.Color(pick(['#114339','#174d40','#113d37','#204d43','#0d3935']))
+ for(let i=0;i<5;i++){
+ const r=w*(1-i*.174)
+ cone(x,y+h*(.235+.148*i),z,i===4?0:r*.24,r,h*.345,7,col.clone().multiplyScalar(.77+i*.104),phase+i*.25)
+ }
+}
+const palettes=[['#e7660d','#ff8315','#f77b13','#ba4012'],['#f5b711','#ffca20','#e6980b','#dda00c'],['#528d29','#74a633','#3e7829','#468024'],['#da490a','#f56c0f','#ff8b0d','#c74210']]
+function maple(x,z,h,r,p,base=2.15){
+ const colors=palettes[p],y=base+h-r
+ cone(x,base-.26+h*.34,z,.084,.146,h*.86,7,bark)
+ lump(x,y,z,r,r*1.05,r,colors[0])
+ for(let i=0;i<5;i++){
+ const a=i*2*Math.PI/5
+ lump(x+Math.cos(a)*r*.56,y+range(-.25,.37)*r,z+Math.sin(a)*r*.54,r*.65,r*.74,r*.65,pick(colors))
+ }
+}
+
+const ripples=[],birds=[],updates=[]
+const focus={sunset:1.85,bridge:1.8,rocks:2.1,baraga:2.85,jampot:1.62,eagle:1.8,falls:2,quincy:2.65,snow:2.75,bohemia:2.65}[file]??2.43
+camera.position.y+=focus-ctrl.target.y
+ctrl.target.y=focus
+ctrl.update()
+ctrl.saveState()
+if(file==='presque'){
+box(0,-.375,0,10,.75,7,'#197f99')
+box(0,.002,0,9.998,.012,6.998,'#2196ac')
 const coast=x=>1.17-.94*Math.exp(-((x-.65)**2)/2)+.24*Math.sin(2.1*x)
 box(0,.88,-1.52,8.74,1.78,3.34,'#282a30')
 for(let i=0;i<13;i++){
@@ -79,26 +110,6 @@ for(let i=0;i<13;i++){
 for(const [x,z,r,h] of [[-3.55,2.44,.38,.48],[-2.8,2.67,.22,.22],[-2.28,2.15,.39,.41],[-1.3,2.54,.33,.26],[-.61,2.58,.39,.57],[.02,2.37,.29,.29],[.38,2.64,.24,.28],[1.75,2.66,.33,.24],[2.06,2.34,.49,.44],[2.54,2.71,.49,.42],[2.87,2.36,.42,.51],[3.2,2.78,.33,.18],[3.62,2.14,.29,.26]]){
  rock(x,z,r,r*.89,h)
  for(let i=0;i<3;i++)lump(x+range(-r,r),.026,z-r,.18,.048,.13,'#b4eeeb')
-}
-const bark='#503321'
-function pine(x,z,h){
- const y=2.22,w=h*range(.24,.294),phase=rnd()*3
- cone(x,y+.02,z,.068,.1,1.19,6,bark)
- const col=new T.Color(pick(['#114339','#174d40','#113d37','#204d43','#0d3935']))
- for(let i=0;i<5;i++){
- const r=w*(1-i*.174)
- cone(x,y+h*(.235+.148*i),z,i===4?0:r*.24,r,h*.345,7,col.clone().multiplyScalar(.77+i*.104),phase+i*.25)
- }
-}
-const palettes=[['#e7660d','#ff8315','#f77b13','#ba4012'],['#f5b711','#ffca20','#e6980b','#dda00c'],['#528d29','#74a633','#3e7829','#468024'],['#da490a','#f56c0f','#ff8b0d','#c74210']]
-function maple(x,z,h,r,p){
- const colors=palettes[p],y=2.15+h-r
- cone(x,1.89+h*.34,z,.084,.146,h*.86,7,bark)
- lump(x,y,z,r,r*1.05,r,colors[0])
- for(let i=0;i<5;i++){
- const a=i*2*Math.PI/5
- lump(x+Math.cos(a)*r*.56,y+range(-.25,.37)*r,z+Math.sin(a)*r*.54,r*.65,r*.74,r*.65,pick(colors))
- }
 }
 ;[[-4,-2.43,3.35,.89,3],[-3,-2.5,3.9,1,0],[-1.95,-2.37,4.28,1.05,2],[-.75,-2.39,3.48,.83,0],[.54,-2.58,3.91,.93,1],[1.64,-2.46,3.18,.85,2],[2.8,-2.45,3.41,.95,2],[3.86,-2.42,2.83,.74,1],[-2.58,-1.24,3.61,.86,0],[3.63,-1.26,3.52,.84,2],[2.38,-.91,2.93,.72,2]].forEach(a=>maple(...a))
 ;[[-4.22,.63,2.26],[-3.87,-.73,3.34],[-3.41,.21,2.55],[-2.84,.43,2.03],[-2.21,-.06,2.74],[-1.53,.11,2.2],[-1.54,-1.45,3.34],[-.84,-.85,2.68],[-.1,-1.32,3.33],[.72,-1.04,2.18],[1.36,-1.56,3.08],[1.28,.09,2.28],[2,.44,2.11],[2.95,.23,2.46],[4.28,.16,2.66],[4.24,-1.88,3.51],[-4.25,-2.66,2.67]].forEach(a=>pine(...a))
@@ -128,7 +139,7 @@ maple(-.92,-.44,2.48,.56,3)
 visitor(-.37,'#ec4420','#fb4521')
 visitor(.015,'#ffbd14','#ffdb39')
 batch()
-const ripples=[]
+
 for(let i=0;i<144;i++){
  const x=range(-4.72,4.72),z=range(-3.39,3.39)
  if(z<coast(x)+.7&&Math.abs(x)<4.42)continue
@@ -137,7 +148,7 @@ for(let i=0;i<144;i++){
  scene.add(line)
  ripples.push([line,x,i])
 }
-const birds=[]
+
 for(let j=0;j<3;j++){
  const group=new T.Group()
  for(const s of [-1,1]){
@@ -146,6 +157,11 @@ for(let j=0;j<3;j++){
  }
  scene.add(group)
  birds.push(group)
+}
+
+}else{
+ build(file,{T,add,box,cone,lump,batch,rock,pine,maple,rnd,range,pick,scene,updates})
+ batch()
 }
 function resize(){
  const w=canvas.clientWidth,h=canvas.clientHeight
@@ -212,6 +228,7 @@ renderer.setAnimationLoop(now=>{
  g.rotation.y=-.22+.24*Math.sin(u)
  g.children.forEach((m,j)=>m.rotation.z=(j?1:-1)*(.37+.28*Math.sin(t*3.4+i)))
  })
+ for(const update of updates)update(t)
  renderer.render(scene,camera)
 })
 return ()=>{
@@ -219,7 +236,7 @@ return ()=>{
  observer.disconnect()
  reduce.removeEventListener('change',preference)
  ctrl.dispose()
- scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
+ scene.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose()})
  sun.shadow.dispose()
  renderer.dispose()
  renderer.forceContextLoss()
