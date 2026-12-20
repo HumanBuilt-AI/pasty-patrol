@@ -444,7 +444,7 @@ html.night[data-precip="snow"] #landmark :is(img,canvas){filter:brightness(.85) 
 .chatTop,#chatForm{display:flex;align-items:center;gap:10px;padding:12px 16px}
 .chatTop{border-bottom:1px solid var(--muted)}
 .chatTop h2{font:900 clamp(1.12rem,5vw,1.55rem) Fraunces,serif;letter-spacing:-.04em}
-#restartChat{margin-left:auto;font-size:.86rem;color:var(--soft);min-height:44px}
+#restartChat{margin-left:auto;margin-right:12px;flex:none;font-size:.86rem;color:var(--soft);min-height:44px}
 #closeChat,#chatForm button{border-radius:50%;width:42px;height:42px;background:var(--mint);font-size:1.55rem}
 #conversation{flex:1;overflow:auto;overscroll-behavior:contain;padding:18px;overflow-wrap:anywhere}
 #conversation:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
