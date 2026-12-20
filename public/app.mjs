@@ -602,6 +602,12 @@ function clearSearch({refocus}){
 // Pointer taps dismiss the keyboard. Keyboard activation returns focus to the field.
 $('clearSearch').onclick=e=>clearSearch({refocus:e.detail===0})
 $('search').oninput=()=>{if(shops.length)render()}
+$('search').onkeydown=e=>{
+ // Return can also confirm a character while composing text.
+ if(e.key!=='Enter'||e.isComposing||e.keyCode===229)return
+ e.preventDefault()
+ e.currentTarget.blur()
+}
 $('all').onclick=()=>{all=true;render()}
 $('open').onclick=()=>{all=false;render()}
 $('back').onclick=()=>{scrollTo({top:0,behavior:motion.matches?'instant':'smooth'});$('search').focus({preventScroll:true})}
