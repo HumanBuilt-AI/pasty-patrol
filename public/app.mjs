@@ -592,6 +592,13 @@ $('locate').onclick=()=>{
  locationState(false)
  render()
 }
+function clearSearch(){
+ $('search').value=''
+ if(shops.length)render()
+ $('search').focus()
+}
+$('clearSearch').onmousedown=e=>e.preventDefault()
+$('clearSearch').onclick=clearSearch
 $('search').oninput=()=>{if(shops.length)render()}
 $('all').onclick=()=>{all=true;render()}
 $('open').onclick=()=>{all=false;render()}
@@ -700,7 +707,7 @@ async function openReviews(s){
 }
 $('list').onclick=e=>{
  if(e.target.closest('a'))return
- if(e.target.id==='clear'){$('search').value='';render();$('search').focus();return}
+ if(e.target.id==='clear')return clearSearch()
  const button=e.target.closest('article')?.querySelector('.shop')
  if(button){button.focus({preventScroll:true});showDetail(shops.find(s=>s.id===button.dataset.id))}
 }
