@@ -15,6 +15,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=badge2">
 <link rel="preload" as="font" type="font/woff2" href="fraunces.woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="recipe.css">
 <script type="module" src="app.mjs"></script>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="70c144c0-f40a-4a12-93ef-4526a0a72cba" data-domains="pastypatrol.com" data-exclude-search="true" data-exclude-hash="true" data-do-not-track="true"></script>
 </head>
@@ -153,6 +154,50 @@
     </figure>
   </footer>
 </main>
+<aside id="bake" hidden aria-labelledby="bakeTitle">
+  <div class="kitchen"><button class="rolling-chef" type="button" aria-label="Pause rolling animation"></button></div>
+  <div class="invitation">
+    <h2 id="bakeTitle">Can’t get to da U.P.?</h2>
+    <p>Roll up your sleeves. We’re bringing the pasties to you.</p>
+    <button type="button" id="getRecipe" aria-haspopup="dialog">Get our house recipe <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+  </div>
+</aside>
+<dialog id="recipe" aria-labelledby="recipeTitle">
+  <button aria-label="Close recipe" id="shutRecipe" autofocus><span data-icon="close"></span></button>
+  <div class="recipehead">
+    <button class="rolling-chef" type="button" aria-label="Pause rolling animation"></button>
+    <h2 id="recipeTitle">The House Pasty</h2>
+    <p>Makes 6 large pasties · 2½ to 3 hours · 375°F</p>
+    <a href="/Pasty-Patrol-House-Pasty.pdf" download="Pasty-Patrol-House-Pasty.pdf"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Save printable recipe</a>
+  </div>
+  <div class="method">
+    <p><b>First test batch.</b> We took notes from seven Michigan recipes and three Cornish ones. This version still needs a turn in the oven.</p>
+    <h3>For the crust</h3>
+    <ul>
+      <li>3½ cups (420 g) all-purpose flour, plus extra for rolling</li>
+      <li>1 tsp (6 g) fine salt</li>
+      <li>½ cup (113 g) cold unsalted butter</li>
+      <li>½ cup (113 g) cold lard</li>
+      <li>½ to ¾ cup (120 to 180 ml) ice water</li>
+      <li>1 egg beaten with 1 tsp water, for brushing</li>
+    </ul>
+    <h3>For the filling</h3>
+    <ul>
+      <li>1 lb (454 g) trimmed skirt steak</li>
+      <li>12 oz (340 g) peeled Yukon Gold potatoes</li>
+      <li>6 oz (170 g) peeled rutabaga</li>
+      <li>5 oz (140 g) finely chopped yellow onion</li>
+      <li>1½ tsp (9 g) fine salt and 1 tsp ground black pepper</li>
+      <li>2 tbsp unsalted butter, cut into 6 pats</li>
+    </ul>
+    <h3>Roll up your sleeves</h3>
+    <ol><li><b>Make the dough.</b> Mix the flour and salt. Cut in the butter and lard until the biggest bits are pea-sized. Toss with ½ cup ice water, adding more by the spoonful until a handful holds together. Press into six discs, wrap and chill for 45 minutes.</li>
+    <li><b>Prep the filling.</b> Heat the oven to 375°F. Line two rimmed pans with parchment. Dice the potatoes into ¼-inch cubes and coarsely grate the rutabaga. Slice the steak across the grain and dice into ¼-inch pieces. Keep the meat cold.</li>
+    <li><b>Fill and crimp.</b> Mix the raw steak and vegetables with the salt and pepper. Roll each disc into a 9-inch round on a floured surface. Place a sixth of the filling on one half, leaving an inch clear around the rim. Top with a pat of butter. Wet the rim, fold over and pinch firmly shut.</li>
+    <li><b>Bake and rest.</b> Set three on each pan. Brush with egg wash and cut two vents in each top. Bake 50 to 65 minutes, swapping pans halfway. Look for golden crust and tender potatoes. Check each center with a thermometer for 165°F. Rest 10 minutes.</li></ol>
+    <p>Find all ten source recipes and our rutabaga taste test in the <a href="/Pasty-Patrol-House-Pasty.pdf" download="Pasty-Patrol-House-Pasty.pdf">printable copy</a>.</p>
+  </div>
+</dialog>
 <dialog id="place" aria-labelledby="placeTitle">
   <button id="motionToggle">Pause animation</button>
   <button id="closePlace" aria-label="Close landmark" autofocus><span data-icon="close"></span></button>
