@@ -1,3 +1,4 @@
+import {setupRecipe} from './recipe.mjs'
 import {animatePlace} from './landmark-motion.mjs'
 import {setSkyLocation} from './sky.mjs'
 import {days,results,status,localTime,displayHours,clock,miles} from './finder.mjs'
@@ -234,7 +235,7 @@ async function startPreview(){
  }catch{fallbackPreview()}
 }
 function blocked(){
- return drag||place.open||paused||!sceneVisible||document.hidden||$('intro').open||$('details').open
+ return drag||place.open||paused||!sceneVisible||document.hidden||$('intro').open||$('details').open||$('recipe').open
 }
 function scheduleScene(){
  clearTimeout(rotationTimer)
@@ -325,7 +326,7 @@ function setupDance(mascot){
   cancelAnimationFrame(frame)
   clearTimeout(timer)
   reset()
-  if(!visible||motion.matches||document.hidden||$('intro').open||$('details').open)return
+  if(!visible||motion.matches||document.hidden||$('intro').open||$('details').open||$('recipe').open)return
   timer=setTimeout(()=>{
    first=false
    const start=performance.now()
@@ -511,10 +512,16 @@ place.onkeydown=e=>{
   place.querySelectorAll('.browse button')[e.key==='ArrowLeft'?0:1].click()
  }
 }
+const {bake,openRecipe}=setupRecipe()
+
 function insertDetours(list){
  const cards=list.querySelectorAll('article')
- // Leave four shops at the top and avoid a scene immediately before the footer.
- for(let i=4,slot=0;i<cards.length;i+=8,slot++)cards[i-1].after(detour(slot))
+ // The first break is the recipe. Keep later landmarks eight shops apart.
+ if(cards.length){
+  cards[Math.min(4,cards.length)-1].after(bake)
+  bake.hidden=false
+ }
+ for(let i=12,slot=0;i<cards.length;i+=8,slot++)cards[i-1].after(detour(slot))
 }
 
 function render(){
@@ -540,7 +547,7 @@ function render(){
   const index=article?[...article.querySelectorAll('button,a')].indexOf(focused):0
   $('list').innerHTML=content
   if(!query)insertDetours($('list'))
-  if(focused.closest('.detour')&&focused.isConnected)focused.focus({preventScroll:true})
+  if(focused.closest('.detour,#bake')&&focused.isConnected)focused.focus({preventScroll:true})
   $('list').dataset.signature=signature
   if(key) (document.querySelector('[data-id="'+key+'"]')?.closest('article')?.querySelectorAll('button,a')[index]||$('search')).focus({preventScroll:true})
  }
@@ -825,8 +832,13 @@ async function init(){
   if(!res.ok)throw Error()
   shops=await res.json()
   render()
-  const ready=splash()
-  locate().then(ready)
+  if(location.hash==='#recipe'){
+   locationState(false)
+   openRecipe()
+  }else{
+   const ready=splash()
+   locate().then(ready)
+  }
   const refresh=()=>{if(!document.hidden)render()}
   function nextMinute(){
    setTimeout(()=>{refresh();nextMinute()},60100-(Date.now()%60000))

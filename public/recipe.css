@@ -1,0 +1,46 @@
+#bake,.recipehead{--cloth:rgba(193,67,29,.085);background:#fff1d4;color:#103a32;position:relative;isolation:isolate;overflow:hidden}
+#bake[hidden]{display:none}
+#bake{display:flex;grid-column:1/-1;gap:6%;align-items:center;justify-content:center;padding:29px 5% 31px;border-radius:25px;margin:9px 0}
+#bake:before,.recipehead:before{content:'';position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(90deg,var(--cloth) 0 16px,transparent 16px 32px),repeating-linear-gradient(var(--cloth) 0 16px,transparent 16px 32px);mask-image:linear-gradient(90deg,black,transparent 23%,transparent 77%,black)}
+.kitchen{width:36%;max-width:325px;position:relative}
+.invitation{max-width:56%}
+#bake h2,#recipe h2,#recipe h3{font:900 clamp(2rem,3.55vw,3.05rem)/1.08 Fraunces,Georgia,serif;letter-spacing:-.044em;word-spacing:.045em;text-wrap:balance}
+#bake p{font-size:clamp(1rem,1.5vw,1.19rem);max-width:31ch;line-height:1.42;letter-spacing:-.015em;color:#39554b;margin:13px 0 22px;text-wrap:balance}
+#getRecipe,#recipe .recipehead a{border-radius:30px;display:inline-flex;align-items:center;justify-content:center;gap:13px;min-height:47px;background:#105446;color:white;padding:0 22px;font-size:1rem;letter-spacing:-.012em;font-weight:600;text-decoration:none}
+#getRecipe svg{stroke-width:2.1;transition:transform .2s}
+#getRecipe:hover svg{transform:translateX(3px)}
+#getRecipe:hover,#recipe .recipehead a:hover{background:#093b31}
+#recipe{background:white;color:#142e2c;width:min(600px,94vw);border-radius:25px}
+#shutRecipe{position:sticky;float:right;top:12px;right:12px;margin:0 12px -44px 0;display:grid;place-items:center;width:44px;height:44px;background:#fffffff0;border-radius:50%;z-index:2}
+.recipehead{text-align:center;padding:24px 18px}
+#recipe h2{font-size:clamp(1.95rem,6.5vw,2.6rem)}
+#recipe h3{font-size:1.52rem;margin:25px 0 10px}
+.recipehead p{font-size:.94rem;margin:9px 0 16px}
+#recipe .recipehead a{min-height:44px;gap:8px;font-size:.95rem}
+.method{padding:25px clamp(20px,5vw,36px) 32px;line-height:1.52}
+.method a{color:#075c50}
+.method ul,.method ol{padding-left:1.25rem;margin:10px 0 18px}
+.method li{padding-left:4px;margin-bottom:5px}
+.method ol li{margin-bottom:15px}
+.method li::marker{color:#075c50;font-weight:bold}
+@media(max-width:760px){
+ #bake{flex-direction:column;padding:23px 12px 26px;gap:16px;margin:5px 0}
+ #bake:before,.recipehead:before{background-size:auto;mask-image:linear-gradient(90deg,black,transparent 20%,transparent 80%,black)}
+ .kitchen{width:64%;max-width:242px}
+ .invitation{text-align:center;max-width:none}
+ #bake h2{font-size:clamp(1.57rem,7.56vw,2.2rem)}
+ #bake p{font-size:1rem;margin:9px auto 17px;text-wrap:balance}
+ #getRecipe{font-size:.96rem}
+ .recipehead p{font-size:.83rem}
+}
+.night #bake{background:#193e37;color:#fff1d4;--cloth:#9bd9b811}
+.night #bake p{color:#e3ede4}
+.night #getRecipe{background:#ffda8a;color:#142e2c}
+
+.rolling-chef{display:block;margin:0 auto;position:relative;width:100%;border-radius:16px;line-height:0}
+.rolling-chef .baker{width:100%;height:auto;stroke:none;fill:none;overflow:visible}
+.recipehead .rolling-chef{width:142px;margin:0 auto 14px}
+.rolling-chef:after{position:absolute;content:"";right:2%;top:6%;opacity:0;width:9px;height:17px;border-inline:5px solid currentColor;transition:opacity .2s}
+.rolling-chef.still:after{border:9px solid transparent;border-left:15px solid currentColor;width:0;height:0}
+.rolling-chef:focus-visible:after{opacity:.85}
+@media(hover:hover){.rolling-chef:hover:after{opacity:.68}}
