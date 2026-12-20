@@ -592,13 +592,15 @@ $('locate').onclick=()=>{
  locationState(false)
  render()
 }
-function clearSearch(){
- $('search').value=''
+function clearSearch({refocus}){
+ const input=$('search')
+ input.value=''
+ if(refocus)input.focus()
+ else input.blur()
  if(shops.length)render()
- $('search').focus()
 }
-$('clearSearch').onmousedown=e=>e.preventDefault()
-$('clearSearch').onclick=clearSearch
+// Pointer taps dismiss the keyboard. Keyboard activation returns focus to the field.
+$('clearSearch').onclick=e=>clearSearch({refocus:e.detail===0})
 $('search').oninput=()=>{if(shops.length)render()}
 $('all').onclick=()=>{all=true;render()}
 $('open').onclick=()=>{all=false;render()}
@@ -707,7 +709,7 @@ async function openReviews(s){
 }
 $('list').onclick=e=>{
  if(e.target.closest('a'))return
- if(e.target.id==='clear')return clearSearch()
+ if(e.target.id==='clear')return clearSearch({refocus:true})
  const button=e.target.closest('article')?.querySelector('.shop')
  if(button){button.focus({preventScroll:true});showDetail(shops.find(s=>s.id===button.dataset.id))}
 }
