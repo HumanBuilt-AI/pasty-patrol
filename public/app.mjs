@@ -1,4 +1,5 @@
 import {setupRecipe} from './recipe.mjs'
+import {setupScout} from "./scout-ui.mjs"
 import {animatePlace} from './landmark-motion.mjs'
 import {setSkyLocation} from './sky.mjs'
 import {days,results,status,localTime,displayHours,clock,miles} from './finder.mjs'
@@ -855,3 +856,4 @@ async function init(){
  }
 }
 init()
+setupScout({directory:()=>({shops,point}),locate,showDetail})
