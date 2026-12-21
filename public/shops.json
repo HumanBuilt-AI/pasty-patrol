@@ -553,7 +553,7 @@
     "checked": "2026-12-17"
   },
   {
-    "name": "Iron Town Pasties",
+    "name": "Irontown Pasties",
     "street": "801 N Teal Lake Ave",
     "city": "Negaunee",
     "phone": "9064756828",
@@ -1094,7 +1094,7 @@
     "menu": "https://www.lehtospasties.com/pages/order-pasties",
     "source": "https://stignace.com/business-directory/86271/the-original-lehtos-pasties/",
     "note": "The original roadside stand has made a single beef pasty recipe with potato, rutabaga and onion since 1947.",
-    "caution": "Closed until April 2027. Online orders ship frozen and are not for pickup.",
+    "caution": "Closed until the third week of April 2027. Online orders ship frozen and are not for pickup.",
     "seasonal": true,
     "tz": "ET",
     "id": "east-6",
@@ -1123,7 +1123,7 @@
     "menu": "https://www.lehtospasties.com/pages/order-pasties",
     "source": "https://restaurantguru.com/Lehtos-Pasties-Saint-Ignace-2",
     "note": "The downtown shop adds chicken and broccoli cheddar to the original stand’s beef recipe.",
-    "caution": "Closed until April 2027. Online orders ship frozen and are not for pickup.",
+    "caution": "Closed until the third week of April 2027. Online orders ship frozen and are not for pickup.",
     "seasonal": true,
     "tz": "ET",
     "id": "east-7",
