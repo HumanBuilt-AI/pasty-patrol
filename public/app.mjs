@@ -645,7 +645,7 @@ function showDetail(s){
  const local={Munising:0,'Au Train':0,Houghton:3,Hancock:3,Calumet:1,Mohawk:4,Laurium:5,Paradise:6,Newberry:6,Marquette:7,Ishpeming:7,Negaunee:7,Baraga:9,"L'Anse":9}
  let scene=s.city==="Mohawk"&&s.name.includes("Slim")?8:local[s.city]??{west:1,central:0,east:2}[s.region]
  $('inside').innerHTML='<div class="introDetail"><h2 id="shop-title">'+esc(s.name)+'</h2><div id="detailStatus">'+detailStatus(s)+'</div></div>'+
- actions(s)+'<div class="about"><p>'+esc(s.note)+'</p>'+(s.caution?'<p>'+esc(s.caution)+'</p>':'')+
+ actions(s)+'<div class="about"><p>'+esc(s.note)+'</p>'+(s.caution?'<p class="caution">'+esc(s.caution)+'</p>':'')+
  '<div class="extras">'+(s.menu?link(s.menu,icon('menu')+'View menu','class="menu"'):'')+
  '<button id="readReviews">'+icon('star')+'Google reviews</button></div></div>'+
  '<div class="map">'+link(map(s),'<div id="tiles"></div><div class="marker">'+icon('pin')+'</div>','aria-label="Open address in Maps"')+

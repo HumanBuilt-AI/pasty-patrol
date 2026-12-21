@@ -106,6 +106,7 @@ dialog::backdrop{background:#14332c55;backdrop-filter:blur(9px)}
 #details .status{margin:9px 0 16px}
 .about{margin:21px 0;line-height:1.48}
 .about p+p{margin-top:10px;color:var(--soft)}
+.about .caution{font-weight:650;color:inherit}
 .menu,.contact a{font-weight:600;gap:8px;min-height:44px}
 .menu{margin-top:6px;width:fit-content}
 .map{isolation:isolate;border-radius:16px;overflow:hidden;background:#e3eee8;height:180px;position:relative}
