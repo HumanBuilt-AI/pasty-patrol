@@ -1,3 +1,4 @@
+import {mountSnowCap} from './snow-cap.mjs'
 import {sunlight,marquette,nearest,conditions} from './conditions.mjs'
 const root=document.documentElement
 const get=id=>document.getElementById(id)
@@ -172,6 +173,7 @@ function showReport(el,weather,dark){
  el.append(weather.station+' · ',reading)
 }
 
+let removeCap, capStill
 function paint(){
  const now=new Date()
  const sun=sunlight(now,point)
@@ -194,6 +196,14 @@ function paint(){
  strength=snowOverride==null?weather.strength:snowOverride?2:0
  local=snowOverride==null?weather:{}
  root.classList.toggle('blowing',!!local.storm)
+ if(removeCap && (precip!=='snow'||capStill!==motion.matches)){
+  removeCap()
+  removeCap=null
+ }
+ if(precip==='snow'&&!removeCap){
+  capStill=motion.matches
+  removeCap=mountSnowCap(document.querySelector('.tools'),capStill)
+ }
  if(precip!=='snow'){depth=0;root.style.removeProperty('--snow-depth')}
  else if(motion.matches&&!depth)settle(15)
  falling=precip!=='dry'
