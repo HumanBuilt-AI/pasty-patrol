@@ -474,3 +474,12 @@ html.night[data-precip="snow"] #landmark :is(img,canvas){filter:brightness(.85) 
 
 .tools{position:relative}
 .tools > .snow-cap{position:absolute;left:0;top:-15px;width:100%;height:115px;pointer-events:none;z-index:1}
+
+@media (any-pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  .tools:has(> .snow-cap) { touch-action: pan-y pinch-zoom }
+  .tools:has(> .snow-cap)::before {
+    content: "";
+    position: absolute;
+    inset: -15px 0 100%;
+  }
+}

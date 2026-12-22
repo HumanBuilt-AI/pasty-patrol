@@ -89,11 +89,39 @@ export function mountSnowCap(host, still) {
     wake()
   }
 
+  // Cancel the synthetic tap before it can focus search or activate Near me.
+  // Leave ordinary taps, text editing and vertical scrolling to the browser.
+  let start, swiped
+  function begin(event) {
+    swiped = false
+    start = event.touches.length === 1 && !still &&
+      !(event.target.matches('input') && event.target === document.activeElement)
+      ? event.touches[0] : null
+  }
+  function track(event) {
+    const end = event.changedTouches[0]
+    if (start && end && start.identifier === end.identifier &&
+        Math.abs(end.clientX - start.clientX) >= 8) swiped = true
+  }
+  function finish(event) {
+    track(event)
+    if (swiped && event.cancelable) {
+      event.preventDefault()
+    }
+    start = null
+  }
+  host.addEventListener('touchstart', begin, {passive: true})
+  host.addEventListener('touchmove', track, {passive: true})
+  host.addEventListener('touchend', finish, {passive: false})
+
   const observer = new ResizeObserver(resize)
   observer.observe(host)
   const events = ['pointerenter', 'pointermove', 'pointerdown']
   for (const name of events) host.addEventListener(name, brush, {passive: true})
   return () => {
+    host.removeEventListener('touchstart', begin)
+    host.removeEventListener('touchmove', track)
+    host.removeEventListener('touchend', finish)
     observer.disconnect()
     cancelAnimationFrame(frame)
     for (const name of events) host.removeEventListener(name, brush)
